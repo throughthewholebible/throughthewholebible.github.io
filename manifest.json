@@ -1,7 +1,7 @@
 {
  "id": "ttwb",
- "name": "Through The Whole Bible",
- "short_name": "TTWB",
+ "name": "TTWB: Through The Whole Bible",
+ "short_name": "TTWB: Through The Whole Bible",
  "description": "The whole Bible in one year, read in season. Four readings a day, with the Old Testament meeting the New.",
  "lang": "en",
  "start_url": "./",
