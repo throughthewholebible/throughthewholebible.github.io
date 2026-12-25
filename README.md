@@ -10,6 +10,7 @@ A free web app. It needs no server, no database and no paid service: any host th
 | `content/site.json` | Contacts, copyright, about, links to WhatsApp, Telegram and the blog |
 | `bible/kjv/` | The King James Version, one file for each book, 01 Genesis to 66 Revelation. `_word_` marks the translators’ italics |
 | `audio/kjv.json` | For each timed chapter: the recording’s file name, the second at which each verse begins, and where the chapter ends |
+| `sound/kjv/` | The recordings the player uses, whole and unchanged. Read by Dan Wagner, produced by Audio Scriptures International, who allow free copying on two conditions: charge no more than the cost of copying, and copy the recording complete with its message. They are not saved on phones |
 | `source/` | The spreadsheet each plan is made from, with its special days and season colours |
 | `index.html`, `css/`, `js/` | The app itself. No plan text is in here |
 | `sw.js` | Keeps the app on the phone for use without internet |
