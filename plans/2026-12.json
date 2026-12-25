@@ -1,0 +1,28 @@
+{
+ "id": "2026-12",
+ "title": "Christmas and Crossing Over, December 2026",
+ "short": "Dec 2026",
+ "hashtag": "#TTWB2026",
+ "blocks": [
+  {
+   "from": "2026-12-24",
+   "name": "Christmas",
+   "colour": "#4FC27C"
+  },
+  {
+   "from": "2026-12-27",
+   "name": "Crossing over",
+   "colour": "#7F9FFF"
+  }
+ ],
+ "days": [
+  {"date": "2026-12-24", "ot": ["Isaiah 65-66"], "nt": ["John 3:16-21", "1 Timothy 3:14-16"], "psalm": ["Psalm 110"], "proverbs": ["Proverbs 11:24-31"], "theme": "The generous soul", "season": "Christmas: meditate", "focus": "God so loved, God gave.", "links": [{"kind": "star", "old": "Psalm 110:1", "new": "Matthew 22:44", "note": "“Sit thou on my right hand.”"}, {"kind": "link", "old": "Isaiah 65:17", "new": "Revelation 21:1", "note": "New heavens and a new earth."}]},
+  {"date": "2026-12-25", "ot": ["Isaiah 9:2-7"], "nt": ["Luke 2:8-20"], "psalm": ["Psalm 98"], "proverbs": ["Proverbs 25:23-28"], "theme": "Good news and self-control", "special": "Christmas Day", "focus": "Good tidings of great joy to all people.", "links": [{"kind": "link", "old": "Proverbs 25:25", "new": "Luke 2:10", "note": "Good news from a far country: good tidings of great joy."}, {"kind": "star", "old": "Isaiah 9:2", "new": "Matthew 4:16", "note": "The people in darkness see a great light."}, {"kind": "star", "old": "Psalm 98:3", "new": "Luke 1:54", "note": "He remembers His mercy to Israel."}]},
+  {"date": "2026-12-26", "ot": ["Isaiah 11:1-10"], "nt": ["Luke 2:15-20"], "psalm": ["Psalm 96"], "proverbs": ["Proverbs 15:25-33"], "theme": "The LORD hears the righteous", "season": "Christmas: reflect", "focus": "“Mary kept all these things, and pondered them in her heart” (Luke 2:19). What did you hear preached yesterday?", "links": [{"kind": "star", "old": "Isaiah 11:10", "new": "Romans 15:12", "note": "The root of Jesse, hope of the nations."}, {"kind": "link", "old": "Psalm 96:13", "new": "Acts 17:31", "note": "He comes to judge the earth."}]},
+  {"date": "2026-12-27", "ot": ["Exodus 12:1-14", "Exodus 14:1-15:21"], "nt": ["1 Corinthians 10:1-13"], "psalm": ["Psalm 114"], "proverbs": ["Proverbs 21:27-31"], "theme": "Safety is of the LORD", "season": "Crossing over: prepare", "focus": "“The Egyptians whom ye have seen to day, ye shall see them again no more” (Exodus 14:13). Who fought?", "links": [{"kind": "star", "old": "Exodus 14:22", "new": "1 Corinthians 10:1", "note": "All passed through the sea."}, {"kind": "star", "old": "Psalm 114:3", "new": "Hebrews 11:29", "note": "The sea saw it and fled."}]},
+  {"date": "2026-12-28", "ot": ["Deuteronomy 8", "1 Samuel 7:3-12"], "nt": ["Hebrews 11:23-31"], "psalm": ["Psalm 103"], "proverbs": ["Proverbs 10:22-26"], "theme": "The blessing of the LORD", "season": "Crossing over: prepare", "focus": "Look back: “Hitherto hath the LORD helped us” (1 Samuel 7:12).", "links": [{"kind": "star", "old": "Deuteronomy 8:3", "new": "Matthew 4:4", "note": "Man does not live by bread alone."}, {"kind": "star", "old": "Psalm 103:17", "new": "Luke 1:50", "note": "Mercy from generation to generation."}]},
+  {"date": "2026-12-29", "ot": ["Deuteronomy 11:8-21", "Joshua 1"], "nt": ["Philippians 3:7-16"], "psalm": ["Psalms 124-125"], "proverbs": ["Proverbs 3:21-26"], "theme": "Sleep without fear", "season": "Crossing over: prepare", "focus": "Look ahead: be strong, and keep the word in your mouth.", "links": [{"kind": "star", "old": "Joshua 1:5", "new": "Hebrews 13:5", "note": "“I will never leave thee.”"}]},
+  {"date": "2026-12-30", "ot": ["Joshua 3-4"], "nt": ["Hebrews 3:7-4:11"], "psalm": ["Psalms 126-127"], "proverbs": ["Proverbs 4:10-19"], "theme": "Two paths", "season": "Crossing over: prepare", "focus": "The priests step in first, then the Jordan opens.", "links": [{"kind": "link", "old": "Joshua 3:17", "new": "Hebrews 11:29", "note": "God opens a dry path through the waters."}, {"kind": "link", "old": "Psalm 126:5", "new": "John 16:20", "note": "Tears turned to joy."}]},
+  {"date": "2026-12-31", "ot": ["Joshua 5", "Isaiah 43:14-21"], "nt": ["2 Corinthians 5:14-21", "Revelation 3:7-13"], "psalm": ["Psalm 90"], "proverbs": ["Proverbs 16:1-9"], "theme": "Man plans, the LORD directs", "special": "Crossover Night", "focus": "The manna stops and new food begins. God does a new thing.", "links": [{"kind": "link", "old": "Isaiah 43:19", "new": "2 Corinthians 5:17", "note": "God does a new thing."}, {"kind": "star", "old": "Psalm 90:4", "new": "2 Peter 3:8", "note": "A thousand years as one day."}]}
+ ]
+}

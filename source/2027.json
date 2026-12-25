@@ -1,0 +1,49 @@
+{
+  "id": "2027",
+  "title": "Seasonal Annual Bible Study Plan 2027",
+  "short": "2027",
+  "hashtag": "#TTWB2027",
+  "special": {
+    "NEW YEAR": "New Year",
+    "PALM SUNDAY": "Palm Sunday",
+    "HOLY THURSDAY": "Holy Thursday",
+    "GOOD FRIDAY": "Good Friday",
+    "HOLY SATURDAY": "Holy Saturday",
+    "EASTER SUNDAY": "Easter Sunday",
+    "PASSOVER EVE": "Passover Eve",
+    "PASSOVER": "Passover",
+    "LAST DAY OF UNLEAVENED BREAD": "Last Day of Unleavened Bread",
+    "ASCENSION DAY": "Ascension Day",
+    "PENTECOST SUNDAY": "Pentecost Sunday",
+    "FEAST OF WEEKS (Shavuot)": "Feast of Weeks (Shavuot)",
+    "TEMPLE DESTROYED (Tisha B'Av)": "Temple Destroyed (Tisha B’Av)",
+    "FEAST OF TRUMPETS (Rosh Hashanah)": "Feast of Trumpets (Rosh Hashanah)",
+    "DAY OF ATONEMENT (Yom Kippur)": "Day of Atonement (Yom Kippur)",
+    "FEAST OF TABERNACLES (Sukkot)": "Feast of Tabernacles (Sukkot)",
+    "LAST GREAT DAY OF THE FEAST": "Last Great Day of the Feast",
+    "CHRISTMAS DAY": "Christmas Day",
+    "CROSSOVER NIGHT": "Crossover Night"
+  },
+  "blocks": [
+    ["2027-01-01", "New beginnings", "#7F9FFF"],
+    ["2027-01-04", "Following Jesus", "#8CC152"],
+    ["2027-02-08", "Easter", "#F0606F"],
+    ["2027-03-29", "Risen life", "#EBC04A"],
+    ["2027-04-19", "Hebrew feasts", "#AF78E6"],
+    ["2027-04-29", "Ascension and Pentecost", "#FF9A57"],
+    ["2027-05-17", "The early church", "#3DBDB3"],
+    ["2027-06-07", "Hebrew feasts", "#AF78E6"],
+    ["2027-06-12", "Family and leadership", "#4DB2EA"],
+    ["2027-07-19", "Hebrew feasts", "#AF78E6"],
+    ["2027-08-13", "The kingdom", "#CF9152"],
+    ["2027-09-05", "Exile and hope", "#94A5BD"],
+    ["2027-09-25", "Hebrew feasts", "#AF78E6"],
+    ["2027-10-23", "Finishing well", "#EE74A8"],
+    ["2027-11-28", "Christmas", "#4FC27C"],
+    ["2027-12-27", "Crossing over", "#7F9FFF"]
+  ],
+  "seasonColours": {
+    "New beginnings": "#7F9FFF", "Easter": "#F0606F", "Ascension": "#FF9A57", "Pentecost": "#FF9A57",
+    "Christmas": "#4FC27C", "Crossing over": "#7F9FFF", "default": "#AF78E6"
+  }
+}
