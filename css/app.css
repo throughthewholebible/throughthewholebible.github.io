@@ -209,3 +209,27 @@ details>p{padding:0 0 16px}
 [data-black][data-reading] .sheet{background:#14161F}
 [data-black][data-reading] .sheet textarea{background:#000;border-color:#8A8E9E}
 [data-black][data-reading] .says{background:var(--gold);color:#262C42}
+
+/* Listening */
+.plays{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,15em),1fr));gap:8px}
+.plays .btn{display:flex;align-items:center;justify-content:center;gap:10px}
+.plays svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hear{list-style:none;margin:0;padding:0;display:grid;gap:26px}.hear li{display:grid;gap:8px}
+.hear h2{margin:0}
+.hear h3{margin:0}.hear .plays+.plays{margin-top:0}
+.player{position:fixed;inset:auto 0 calc(var(--tabs) + env(safe-area-inset-bottom));z-index:3;background:var(--navy);color:var(--cream);border-top:1px solid #4A5276;border-bottom:1px solid #4A5276;padding:4px max(16px,calc(50% - 344px)) 8px}
+.player[hidden]{display:none}
+.playing body{padding-bottom:calc(var(--tabs) + 150px + env(safe-area-inset-bottom))}
+.playing.choosing body{padding-bottom:calc(var(--tabs) + 330px + env(safe-area-inset-bottom))}
+.playing .bar{z-index:4}
+.player button{border:0;background:none;color:inherit;min-height:44px;min-width:44px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0}
+.player svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ptop{display:flex;align-items:center;justify-content:space-between;gap:12px}.ptop button{margin-right:-12px}
+.ptop b{font:500 1.1rem/1.25 var(--serif);display:block}.player .wait{padding:0;font-size:.8rem;display:block}
+.player .wait:empty{display:none}
+.line{height:3px;background:#4A5276;border-radius:2px;overflow:hidden}.line i{display:block;height:100%;width:0;background:var(--gold)}
+.pkeys{display:grid;grid-template-columns:48px 56px 48px 1fr;align-items:center;gap:8px;margin-top:6px}
+.player .main{width:52px;height:52px;border-radius:50%;background:var(--gold);color:var(--navy)}.player .main svg{fill:currentColor;stroke:none;width:28px;height:28px}
+.player .rep{justify-content:flex-end;font-size:.86rem;font-weight:600}.player .rep.set{color:var(--gold)}
+.player button:disabled{opacity:.35}
+.kjv .now-heard{box-shadow:inset 3px 0 var(--gold)}

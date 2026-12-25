@@ -2,7 +2,9 @@
 import { esc } from './text.js';
 
 const NAMES = 'Genesis,Exodus,Leviticus,Numbers,Deuteronomy,Joshua,Judges,Ruth,1 Samuel,2 Samuel,1 Kings,2 Kings,1 Chronicles,2 Chronicles,Ezra,Nehemiah,Esther,Job,Psalm,Proverbs,Ecclesiastes,Song of Solomon,Isaiah,Jeremiah,Lamentations,Ezekiel,Daniel,Hosea,Joel,Amos,Obadiah,Jonah,Micah,Nahum,Habakkuk,Zephaniah,Haggai,Zechariah,Malachi,Matthew,Mark,Luke,John,Acts,Romans,1 Corinthians,2 Corinthians,Galatians,Ephesians,Philippians,Colossians,1 Thessalonians,2 Thessalonians,1 Timothy,2 Timothy,Titus,Philemon,Hebrews,James,1 Peter,2 Peter,1 John,2 John,3 John,Jude,Revelation'.split(',');
-const STORE = 'ttwb-bible-kjv1'; // the same name is in sw.js
+// Bible Gateway's short names for the books, used in the addresses of its audio pages.
+const CODES = 'Gen,Exod,Lev,Num,Deut,Josh,Judg,Ruth,1Sam,2Sam,1Kgs,2Kgs,1Chr,2Chr,Ezra,Neh,Esth,Job,Ps,Prov,Eccl,Song,Isa,Jer,Lam,Ezek,Dan,Hos,Joel,Amos,Obad,Jonah,Mic,Nah,Hab,Zeph,Hag,Zech,Mal,Matt,Mark,Luke,John,Acts,Rom,1Cor,2Cor,Gal,Eph,Phil,Col,1Thess,2Thess,1Tim,2Tim,Titus,Phlm,Heb,Jas,1Pet,2Pet,1John,2John,3John,Jude,Rev'.split(',');
+const STORE = 'ttwb-bible-kjv2'; // the same name is in sw.js
 export const TOTAL = NAMES.length;
 const file = i => `bible/kjv/${String(i + 1).padStart(2, '0')}.json`;
 const books = new Map();
@@ -18,6 +20,13 @@ export function find(ref) {
   if (!v1) return { book, c1, v1: 1, c2: a || c1, v2: b };           // Isaiah 65-66
   if (b) return { book, c1, v1, c2: a, v2: b };                      // Luke 23:44-24:12
   return { book, c1, v1, c2: c1, v2: a || v1 };                      // Luke 2:8-20
+}
+
+/** The chapters a reading touches, each with the page where Bible Gateway plays it (dramatized KJV, whole chapters). */
+export function audio(ref) {
+  const { book, c1, c2 } = find(ref), list = [];
+  for (let c = c1; c <= (c2 || c1); c++) list.push({ name: `${NAMES[book]} ${c}`, href: `https://www.biblegateway.com/audio/dramatized/kjv/${CODES[book]}.${c}` });
+  return list;
 }
 
 export const bookName = n => NAMES[n - 1];
