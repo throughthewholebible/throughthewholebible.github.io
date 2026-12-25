@@ -2,6 +2,7 @@
 import { esc, iso, parse, dash, longDate, shortRefs, gateway, MONTHS, WEEK } from './text.js';
 import { isDone, toggle, doneIn, getPref, setPref } from './store.js';
 import { wheel } from './wheel.js';
+import { find, loadBooks, loaded, passage, keep, kept, TOTAL } from './bible.js';
 
 const VERSIONS = ['NKJV', 'KJV', 'NIV', 'NLT', 'NASB'];
 const main = document.getElementById('main');
@@ -42,7 +43,10 @@ function dayPage(date, isToday) {
   const v = getPref('version', 'NKJV'), all = [...d.ot, ...d.nt, ...d.psalm, ...d.proverbs], done = isDone(date);
   const step = n => { const x = parse(date); x.setDate(x.getDate() + n); return iso(x); };
   const prev = step(-1), next = step(1);
-  const row = (label, refs, theme) => `<li><span class="lab">${label}</span>${refs.map(r => out(gateway(r, v), `<span>${esc(dash(r))}</span>${I.out}`)).join('')}${theme ? `<p class="theme">${esc(theme)}</p>` : ''}</li>`;
+  const inside = v === 'KJV';
+  const open = (r, i) => inside ? `<a href="#read-${date}-${i}"><span>${esc(dash(r))}</span>${I.go}</a>`
+    : `<a href="${esc(gateway(r, v))}" target="_blank" rel="noopener" data-read="${date}-${i}"><span>${esc(dash(r))}</span>${I.out}</a>`;
+  const row = (label, refs, theme) => `<li><span class="lab">${label}</span>${refs.map(r => open(r, all.indexOf(r))).join('')}${theme ? `<p class="theme">${esc(theme)}</p>` : ''}</li>`;
   const asked = plans.flatMap(p => p.questions || []).filter(q => q.days.includes(date));
   return `<div class="band" style="--c:${d.colour}"><div class="in">
     <div class="dayhead"><div><p class="week">${isToday ? 'Today, ' : ''}${WEEK[parse(date).getDay()]}</p><h1>${longDate(date)}</h1>
@@ -52,9 +56,9 @@ function dayPage(date, isToday) {
   </div></div>
   <div class="body">
     <section class="card${d.special ? ' special' : ''}" style="--c:${d.colour}" aria-label="Readings">
-      <fieldset class="vers"><legend>Tap a reading to open it on Bible Gateway in</legend><div class="seg">${VERSIONS.map(x => `<label><input type="radio" name="version" value="${x}"${x === v ? ' checked' : ''}>${x}</label>`).join('')}</div></fieldset>
+      <fieldset class="vers"><legend>Tap a reading to open it in</legend><div class="seg">${VERSIONS.map(x => `<label><input type="radio" name="version" value="${x}"${x === v ? ' checked' : ''}>${x}</label>`).join('')}</div><p class="vnote">${inside ? 'KJV is inside the app. It opens without internet.' : `${v} opens on Bible Gateway and needs internet. KJV is inside the app and needs none.`}</p></fieldset>
       <ul class="read">${row('Old Testament', d.ot)}${row('New Testament', d.nt)}${row('Psalm', d.psalm)}${row('Proverbs', d.proverbs, d.theme)}</ul>
-      ${out(gateway(all.join('; '), v), `Read all of them in ${v}`, 'btn')}
+      ${inside ? `<a class="btn" href="#read-${date}-all">Read all of them in KJV</a>` : `<a class="btn" href="${esc(gateway(all.join('; '), v))}" target="_blank" rel="noopener" data-read="${date}-all">Read all of them in ${v}</a>`}
       <button class="btn tick ${done ? 'navy' : 'gold'}" data-tick="${date}" aria-pressed="${done}">${done ? I.tick + 'Read' : 'Mark this day as read'}</button>
     </section>
     ${d.focus ? `<p class="note">${esc(d.focus)}</p>` : ''}
@@ -63,6 +67,24 @@ function dayPage(date, isToday) {
     ${asked.length ? `<section class="sec"><h2>You may ask</h2><div>${asked.map(question).join('')}</div></section>` : ''}
     ${out('https://wa.me/?text=' + encodeURIComponent(shareText(d)), 'Share this day on WhatsApp', 'btn')}
   </div>`;
+}
+
+/** The King James text of one reading (0, 1, 2…) or of the whole day ("all"), from inside the app. */
+function readPage(arg) {
+  const date = arg.slice(0, 10), which = arg.slice(11), d = byDate.get(date);
+  if (!d) return noDay(today());
+  const all = [...d.ot, ...d.nt, ...d.psalm, ...d.proverbs], i = +which, one = which !== 'all' && all[i];
+  const refs = one ? [one] : all, done = isDone(date), next = one && all[i + 1];
+  const books = refs.map(r => find(r).book);
+  if (!loaded(books)) loadBooks(books).then(() => { if (location.hash === '#read-' + arg) show(false); }, () => {
+    if (location.hash === '#read-' + arg) main.querySelector('.wait').textContent = 'This book is not on your phone yet. Connect to the internet once and open the app, and it will save the whole KJV Bible.';
+  });
+  const text = loaded(books) ? refs.map(r => (one ? '' : `<h2 class="ref">${esc(dash(r))}</h2>`) + passage(r)).join('') : '<p class="wait">Opening the reading…</p>';
+  return `<div class="band"><div class="in"><h1>${one ? esc(dash(one)) : longDate(date)}</h1><p>King James Version</p>
+    <div class="steps"><a href="#day-${date}">Back to ${longDate(date)}</a>${one && i ? `<a href="#read-${date}-${i - 1}">Previous reading</a>` : ''}</div></div></div>
+  <div class="body"><article class="kjv">${text}</article>
+    ${next ? `<a class="btn navy" href="#read-${date}-${i + 1}">Next: ${esc(dash(next))}</a>` : `<button class="btn tick ${done ? 'navy' : 'gold'}" data-tick="${date}" aria-pressed="${done}">${done ? I.tick + 'Read' : 'Mark this day as read'}</button>`}
+    <p class="key">${out(gateway(refs.join('; '), getPref('version', 'NKJV') === 'KJV' ? 'NKJV' : getPref('version', 'NKJV')), 'Compare another version on Bible Gateway')} (needs internet)</p></div>`;
 }
 
 function noDay(date) {
@@ -136,7 +158,7 @@ const howPage = () => band('How the plan works') + `<div class="body">${site.how
 
 const copyrightPage = () => band('Copyright and sharing', esc(site.copyright.owner)) + `<div class="body"><div class="prose"><p class="quote">“Freely ye have received, freely give.” Matthew 10:8</p>${site.copyright.paragraphs.map(p => `<p>${esc(p)}</p>`).join('')}
   <p>Scripture quotations are from the King James Version. Cross-references checked against ${out('https://www.openbible.info/', 'OpenBible.info')} (${out('https://creativecommons.org/licenses/by/4.0/', 'CC BY')}).</p>
-  <p>The app links to Bible Gateway for the text of the Bible. Each version there belongs to its own publisher.</p></div><a class="btn" href="#contact">Write to us</a></div>`;
+  <p>The King James Version inside the app is in the public domain, except in the United Kingdom, where the Crown holds rights in it. Words in <i>italics</i> were added by its translators to complete the sense. The text is from eBible.org, compared with other copies.</p><p>The other versions open on Bible Gateway. Each one belongs to its own publisher.</p></div><a class="btn" href="#contact">Write to us</a></div>`;
 
 const contactPage = () => band('Contact', 'Your questions and corrections are welcome.') + `<div class="body">
   <section class="sec"><h2>Write to us</h2><ul class="list">${site.contacts.map(c => `<li>${out(wa(c.phone), `<span>${esc(c.name)}<br><span class="key">WhatsApp ${esc(c.phone)}</span></span>${I.go}`)}</li>`).join('')}
@@ -151,14 +173,17 @@ const privacyPage = () => band('Privacy') + `<div class="body"><div class="prose
   <p>The days you mark as read, your Bible version and your text size are kept on your own phone. We cannot see them. To remove them, clear this app’s data in your browser or phone settings.</p>
   <p>When you tap a reading, or a WhatsApp, Telegram or email link, you leave the app. Those services have their own privacy rules. The company that hosts the app may keep ordinary technical records of visits, as every website does.</p></div><a class="btn" href="#contact">Ask us about this</a></div>`;
 
+const savedText = () => kept() >= TOTAL ? 'The whole KJV Bible is saved on this phone.' : kept() ? `Saving the KJV Bible to this phone: ${kept()} of ${TOTAL} books. Keep the app open with internet on.` : 'Open the app once with internet on, and it will save the KJV Bible to this phone.';
+
 function morePage() {
   const large = getPref('size', '') === 'large';
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const links = [['questions', 'Questions'], ['how', 'How the plan works'], ['copyright', 'Copyright and sharing'], ['contact', 'Contact'], ['about', 'About'], ['privacy', 'Privacy']];
   return band('More') + `<div class="body">
     <ul class="list">${links.map(([h, t]) => `<li><a href="#${h}">${t}${I.go}</a></li>`).join('')}<li>${out(site.blog, 'Blog' + I.go)}</li></ul>
+    <section class="sec"><h2>Read without internet</h2><p>The whole Bible in the King James Version is inside this app. Choose <b>KJV</b> on any day and read without internet. NKJV, NIV, NLT and NASB open on Bible Gateway and need internet.</p><p class="key" id="saved">${savedText()}</p></section>
     <section class="sec"><h2>Text size</h2><div class="seg" style="grid-template-columns:1fr 1fr"><label><input type="radio" name="size" value=""${large ? '' : ' checked'}>Normal</label><label><input type="radio" name="size" value="large"${large ? ' checked' : ''}>Large</label></div></section>
-    ${standalone ? '' : `<section class="sec"><h2>Put it on your home screen</h2>${installEvent ? '<button class="btn gold" data-install>Add to home screen</button>' : `<p><b>Android:</b> open the app in Chrome, tap the three dots, then “Add to Home screen”.</p><p><b>iPhone:</b> open it in Safari, tap Share, then “Add to Home Screen”.</p>`}<p class="key">After the first visit the plan opens without internet. Reading the scriptures on Bible Gateway needs internet.</p></section>`}
+    ${standalone ? '' : `<section class="sec"><h2>Put it on your home screen</h2>${installEvent ? '<button class="btn gold" data-install>Add to home screen</button>' : `<p><b>Android:</b> open the app in Chrome, tap the three dots, then “Add to Home screen”.</p><p><b>iPhone:</b> open it in Safari, tap Share, then “Add to Home Screen”.</p>`}<p class="key">It is free, and takes about 5 MB with the whole KJV Bible.</p></section>`}
     <div class="key"><p>${esc(site.name)}, ${esc(site.place)}</p><p>${esc(currentPlan().hashtag)}</p></div></div>`;
 }
 
@@ -167,8 +192,8 @@ const footer = () => `<footer class="foot"><p>${esc(site.copyright.owner)}.</p><
 
 /* ---------- Moving between pages ---------- */
 
-const PAGES = { plan: planPage, progress: progressPage, seasons: seasonsPage, questions: questionsPage, how: howPage, copyright: copyrightPage, contact: contactPage, about: aboutPage, privacy: privacyPage, more: morePage };
-const TITLES = { plan: 'Plan', progress: 'My progress', seasons: 'Seasons', questions: 'Questions', how: 'How the plan works', copyright: 'Copyright and sharing', contact: 'Contact', about: 'About', privacy: 'Privacy', more: 'More' };
+const PAGES = { read: readPage, plan: planPage, progress: progressPage, seasons: seasonsPage, questions: questionsPage, how: howPage, copyright: copyrightPage, contact: contactPage, about: aboutPage, privacy: privacyPage, more: morePage };
+const TITLES = { read: 'King James Version', plan: 'Plan', progress: 'My progress', seasons: 'Seasons', questions: 'Questions', how: 'How the plan works', copyright: 'Copyright and sharing', contact: 'Contact', about: 'About', privacy: 'Privacy', more: 'More' };
 
 function show(moved) {
   const hash = location.hash.slice(1);
@@ -176,6 +201,7 @@ function show(moved) {
   const [, page, arg = ''] = hash.match(/^([a-z]+)-?(.*)$/) || [, 'today'];
   const date = page === 'day' && /^\d{4}-\d\d-\d\d$/.test(arg) ? arg : null;
   let tab = page;
+  if (page === 'read') tab = arg.startsWith(today()) ? 'today' : 'plan';
   if (PAGES[page]) { main.innerHTML = PAGES[page](arg); shownDay = null; }
   else { shownDay = date ? null : today(); main.innerHTML = dayPage(date || today(), !date || date === today()); tab = !date || date === today() ? 'today' : 'plan'; }
   main.insertAdjacentHTML('beforeend', footer());
@@ -196,6 +222,9 @@ function redraw(selector) {
 }
 
 main.addEventListener('click', async e => {
+  // No internet: open the KJV inside the app in place of Bible Gateway.
+  const link = e.target.closest('[data-read]');
+  if (link && !navigator.onLine) { e.preventDefault(); location.hash = 'read-' + link.dataset.read; return; }
   const t = e.target.closest('[data-tick]');
   if (t) { toggle(t.dataset.tick); return redraw(`[data-tick="${t.dataset.tick}"]`); }
   if (e.target.closest('[data-install]') && installEvent) { installEvent.prompt(); await installEvent.userChoice; installEvent = null; show(false); }
@@ -217,3 +246,5 @@ catch (err) { console.error(err); main.innerHTML = '<p class="wait">The plan cou
 
 // Keeps a copy of the app on the phone, so that it opens without internet.
 try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}
+// Then saves the KJV Bible, a book at a time. If the internet stops, it goes on from there next time.
+keep(() => { const p = document.getElementById('saved'); if (p) p.textContent = savedText(); });

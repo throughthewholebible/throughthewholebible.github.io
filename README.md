@@ -8,6 +8,7 @@ A free web app. It needs no server, no database and no paid service: any host th
 |---|---|
 | `plans/` | The reading plans, one file for each plan, and `index.json`, the list of them |
 | `content/site.json` | Contacts, copyright, about, links to WhatsApp, Telegram and the blog |
+| `bible/kjv/` | The King James Version, one file for each book, 01 Genesis to 66 Revelation. `_word_` marks the translators’ italics |
 | `source/` | The spreadsheet each plan is made from, with its special days and season colours |
 | `index.html`, `css/`, `js/` | The app itself. No plan text is in here |
 | `sw.js` | Keeps the app on the phone for use without internet |
