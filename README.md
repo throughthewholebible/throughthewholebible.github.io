@@ -22,7 +22,7 @@ A free web app. It needs no server, no database and no paid service: any host th
 3. Upload the whole folder again.
 
 Phones collect the new version the next time they open the app online, and show it the time after that.
-Days already marked as read are saved by date, so an update never disturbs them.
+Days already marked as read are saved by date, so an update never disturbs them. Highlights and notes are saved by verse, and are just as safe.
 
 ## To add 2028
 
@@ -50,4 +50,4 @@ Choose the address with care: readers' ticks belong to it, and a new address sta
 
 ## Fonts
 
-STIX Two Text and Inter, both under the SIL Open Font License, included in `fonts/`.
+STIX Two Text, Inter and Atkinson Hyperlegible Next, all under the SIL Open Font License, included in `fonts/`.

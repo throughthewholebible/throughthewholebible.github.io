@@ -20,6 +20,10 @@ export function find(ref) {
   return { book, c1, v1, c2: c1, v2: a || v1 };                      // Luke 2:8-20
 }
 
+export const bookName = n => NAMES[n - 1];
+export const verseText = key => { const [b, c, v] = key.split('.'); return books.get(b - 1).chapters[c - 1][v - 1]; };
+/** The reading for one whole chapter, or nothing if there is no such chapter. The book must be loaded. */
+export const chapterRef = (b, c) => books.get(b - 1)?.chapters[c - 1] && `${NAMES[b - 1]} ${c}`;
 export const loaded = list => list.every(i => books.has(i));
 export const loadBooks = list => Promise.all([...new Set(list)].filter(i => !books.has(i)).map(async i => {
   const r = await fetch(file(i));
@@ -49,7 +53,7 @@ export function passage(ref) {
       if (titles[c] && v === 1) html += `<p class="title">${words(titles[c])}</p>`;
     }
     if (book === 18 && c === 119 && v % 8 === 1) html += `<h3>${esc(letters[(v - 1) / 8])}</h3>`;
-    html += `<p><sup>${v}</sup>${words(text)}</p>`;
+    html += `<p data-v="${book + 1}.${c}.${v}"><button class="vn" aria-label="Verse ${v}">${v}</button><span>${words(text)}</span></p>`;
   }
   return html;
 }
