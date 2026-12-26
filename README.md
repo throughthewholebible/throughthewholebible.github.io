@@ -14,6 +14,7 @@ A free web app. It needs no server, no database and no paid service: any host th
 | `source/` | The spreadsheet each plan is made from, with its special days and season colours |
 | `index.html`, `css/`, `js/` | The app itself. No plan text is in here |
 | `sw.js` | Keeps the app on the phone for use without internet |
+| `art/` | The logo as a drawing, and the script that makes the icons |
 | `manifest.json`, `icons/` | Name and icon for the home screen and the Play Store |
 | `tools/` | Two small programs: `make_plan.py` and `build.py` |
 

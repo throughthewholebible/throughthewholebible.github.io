@@ -41,7 +41,7 @@ function go(i, p = 0, ahead = 0) {
   sound.play().catch(e => { if (e.name !== 'AbortError') draw(); });
   if (!moving) place(wanted);
   draw();
-  if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: dash(queue[at].ref), artist: 'Through The Whole Bible', album: 'King James Version', artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }] });
+  if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: dash(queue[at].ref), artist: 'Through The Whole Bible', album: 'King James Version', artwork: [{ src: 'icons/ttwb-512.png', sizes: '512x512', type: 'image/png' }] });
 }
 function ended() {
   const mode = getPref('repeat', 'off');
