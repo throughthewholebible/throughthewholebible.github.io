@@ -67,9 +67,11 @@ function dayPage(date, isToday) {
       <button class="btn tick ${done ? 'navy' : 'gold'}" data-tick="${date}" aria-pressed="${done}">${done ? I.tick + 'Read' : 'Mark this day as read'}</button>
     </section>
     ${d.focus ? `<p class="note">${esc(d.focus)}</p>` : ''}
+    ${onPhone() ? '' : `<a class="getapp" href="#install"><b>Put this app on your phone</b><span>Free. Opens without internet.</span>${I.go}</a>`}
     <section class="sec"><h2>Old Testament meets New</h2><ul class="meets">${d.links.map(meets).join('')}</ul>
       <details><summary>What the signs mean</summary><p class="key">${signs()}</p></details></section>
     ${asked.length ? `<section class="sec"><h2>You may ask</h2><div>${asked.map(question).join('')}</div></section>` : ''}
+    ${blogCard(date)}
     ${out('https://wa.me/?text=' + encodeURIComponent(shareText(d)), 'Share this day on WhatsApp', 'btn')}
   </div>`;
 }
@@ -227,7 +229,7 @@ const copyrightPage = () => band('Copyright and sharing', esc(site.copyright.own
   <p>The King James Version inside the app is in the public domain, except in the United Kingdom, where the Crown holds rights in it. Words in <i>italics</i> were added by its translators to complete the sense. The text is from eBible.org, compared with other copies.</p><p>The other versions open on Bible Gateway. Each one belongs to its own publisher.</p></div><a class="btn" href="#contact">Write to us</a></div>`;
 
 const contactPage = () => band('Contact', 'Your questions and corrections are welcome.') + `<div class="body">
-  <section class="sec"><h2>Write to us</h2><ul class="list">${site.contacts.map(c => `<li>${out(wa(c.phone), `<span>${esc(c.name)}<br><span class="key">WhatsApp ${esc(c.phone)}</span></span>${I.go}`)}</li>`).join('')}
+  <section class="sec"><h2>Write to us</h2><ul class="list">${site.contacts.map(c => `<li>${out(wa(c.phone), `<span>${esc(c.name)}<br><span class="key">${esc(c.phone)} (WhatsApp only)</span></span>${I.go}`)}</li>`).join('')}
   <li><a href="mailto:${esc(site.email)}"><span>Email<br><span class="key">${esc(site.email)}</span></span>${I.go}</a></li></ul></section>
   <section class="sec"><h2>Read with us</h2><p>Join us on WhatsApp or Telegram to follow the daily readings with others.</p>${groupLinks()}</section>
   <p class="key">${esc(site.place)}</p></div>`;
@@ -241,16 +243,48 @@ const privacyPage = () => band('Privacy') + `<div class="body"><div class="prose
 
 const savedText = () => kept() >= TOTAL ? 'The whole KJV Bible is saved on this phone.' : kept() ? `Saving the KJV Bible to this phone: ${kept()} of ${TOTAL} books. Keep the app open with internet on.` : 'Open the app once with internet on, and it will save the KJV Bible to this phone.';
 
+const onPhone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const steps = () => {
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent), list = (head, items) => `<h2>${head}</h2><ol class="steplist">${items.map(x => `<li>${x}</li>`).join('')}</ol>`;
+  const android = list('On Android', ['Open this page in <b>Chrome</b>. If you came from WhatsApp, Gmail or Facebook, tap the three dots and choose “Open in Chrome”.', 'Tap the three dots at the top.', 'Tap <b>Add to Home screen</b>, then <b>Install</b>.']);
+  const apple = list('On iPhone', ['Open this page in <b>Safari</b>.', 'Tap <b>Share</b>.', 'Tap <b>Add to Home Screen</b>.']);
+  return ios ? apple + android : android + apple;
+};
+
+/** Where the blog and the emails send people who want the app. */
+function installPage() {
+  const good = [['One place for everything', 'The day’s readings, the Bible, audio, your notes and your progress. No moving from one website to another.'],
+    ['It works without internet', 'The plan and the whole King James Bible stay on your phone. Audio and the other versions need internet.'],
+    ['Make it your own', 'Highlight verses in four colours, write notes, and choose the size and type of the letters.'],
+    ['Compare and share', 'See a verse in seven other versions, or share it with its reference.'],
+    ['Free and small', 'About 5 MB with the whole KJV. No payment, no account and no advertisements.']];
+  return band('Your daily Bible in one app', onPhone() ? 'It is already on this phone.' : 'Free, small and easy to install.')
+    + `<div class="body">${onPhone() ? '<a class="btn gold" href="#today">Open today’s readings</a>' : installEvent ? '<button class="btn gold" data-install>Install the app</button>' : `<section class="sec">${steps()}</section>`}
+    <ul class="good">${good.map(([h, t]) => `<li><h3>${h}</h3><p>${t}</p></li>`).join('')}</ul>
+    ${onPhone() ? '' : '<a class="btn" href="#today">Look inside first</a>'}</div>`;
+}
+
+/** The way from the app to the blog: that day's post if it is out, otherwise the blog itself. */
+function blogCard(date) {
+  const now = new Date(), out5 = date < iso(now) || (date === iso(now) && now.getHours() >= 9);
+  const post = out5 && date >= site.posts.from && date <= site.posts.to;
+  const url = site.website + (post ? `${date.replaceAll('-', '/')}/daily-reading-${date}/#respond` : 'blog/');
+  return `<section class="blog"><h2>${post ? 'What did you learn from this?' : 'Go deeper on our blog'}</h2>
+    <p>${post ? 'Write it on our blog, where others who are reading the same passages can see it and answer.' : 'Read our Bible studies, and share what you are learning.'}</p>
+    ${out(url, post ? 'Join the discussion' : 'Open the blog', 'btn gold')}
+    <p class="key">Choose the name that people will see. Your email address is never shown. Please do not write phone numbers in a comment.</p></section>`;
+}
+
 function morePage() {
   const large = getPref('size', '') === 'large';
-  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const standalone = onPhone();
   const links = [['marks', 'My highlights and notes'], ['questions', 'Questions'], ['how', 'How the plan works'], ['copyright', 'Copyright and sharing'], ['contact', 'Contact'], ['about', 'About'], ['privacy', 'Privacy']];
   return band('More') + `<div class="body">
-    <ul class="list">${links.map(([h, t]) => `<li><a href="#${h}">${t}${I.go}</a></li>`).join('')}<li>${out(site.blog, 'Blog' + I.go)}</li></ul>
+    <ul class="list">${links.map(([h, t]) => `<li><a href="#${h}">${t}${I.go}</a></li>`).join('')}<li>${out(site.blog, 'Bible studies on our blog' + I.go)}</li><li>${out(site.website + '#subscribe', 'Get the readings by email' + I.go)}</li></ul>
     <section class="sec"><h2>Read without internet</h2><p>The whole Bible in the King James Version is inside this app. Choose <b>KJV</b> on any day and read without internet. The other versions open on Bible Gateway and need internet.</p><p class="key" id="saved">${savedText()}</p></section>
     <section class="sec"><h2>Bible text</h2><p class="key">How the KJV looks inside the app.</p>${typeControls()}<p class="sample kjv">In the beginning God created the heaven and the earth.</p></section>
     <section class="sec"><h2>Size of the whole app</h2><div class="seg two2"><label><input type="radio" name="size" value=""${large ? '' : ' checked'}>Normal</label><label><input type="radio" name="size" value="large"${large ? ' checked' : ''}>Large</label></div></section>
-    ${standalone ? '' : `<section class="sec"><h2>Put it on your home screen</h2>${installEvent ? '<button class="btn gold" data-install>Add to home screen</button>' : `<p><b>Android:</b> open the app in Chrome, tap the three dots, then “Add to Home screen”.</p><p><b>iPhone:</b> open it in Safari, tap Share, then “Add to Home Screen”.</p>`}<p class="key">It is free, and takes about 5 MB with the whole KJV Bible.</p></section>`}
+    ${standalone ? '' : `<section class="sec"><h2>Put it on your phone</h2><a class="btn gold" href="#install">Get the app</a></section>`}
     <div class="key"><p>${esc(site.name)}, ${esc(site.place)}</p><p>${esc(currentPlan().hashtag)}</p></div></div>`;
 }
 
@@ -259,7 +293,7 @@ const footer = () => `<footer class="foot"><p>${esc(site.copyright.owner)}.</p><
 
 /* ---------- Moving between pages ---------- */
 
-const PAGES = { read: readPage, listen: listenPage, kjv: chapterPage, marks: marksPage, plan: planPage, progress: progressPage, seasons: seasonsPage, questions: questionsPage, how: howPage, copyright: copyrightPage, contact: contactPage, about: aboutPage, privacy: privacyPage, more: morePage };
+const PAGES = { read: readPage, listen: listenPage, kjv: chapterPage, marks: marksPage, plan: planPage, progress: progressPage, seasons: seasonsPage, questions: questionsPage, how: howPage, copyright: copyrightPage, contact: contactPage, about: aboutPage, privacy: privacyPage, install: installPage, more: morePage };
 const TITLES = { read: 'King James Version', listen: 'Listen', kjv: 'King James Version', marks: 'My highlights and notes', plan: 'Plan', progress: 'My progress', seasons: 'Seasons', questions: 'Questions', how: 'How the plan works', copyright: 'Copyright and sharing', contact: 'Contact', about: 'About', privacy: 'Privacy', more: 'More' };
 
 function show(moved) {
@@ -315,7 +349,7 @@ addEventListener('storage', () => show(false));
 addEventListener('marks', () => { if (location.hash === '#marks') redraw('[data-note]'); });
 // Left open overnight: move on to the new day.
 document.addEventListener('visibilitychange', () => { if (!document.hidden && shownDay && shownDay !== today()) show(true); });
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; if (location.hash === '#more') show(false); });
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; if (location.hash === '#install') show(false); });
 
 document.documentElement.classList.toggle('large', getPref('size', '') === 'large');
 applyType();

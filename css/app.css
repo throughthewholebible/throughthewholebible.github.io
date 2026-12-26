@@ -243,3 +243,10 @@ details>p{padding:0 0 16px}
 .player .rep{justify-content:flex-end;font-size:.86rem;font-weight:600}.player .rep.set{color:var(--gold)}
 .player button:disabled{opacity:.35}
 .kjv .now-heard{box-shadow:inset 3px 0 var(--gold)}
+
+/* Install page and the way to the blog */
+.getapp{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px;padding:14px 18px;border-radius:8px;background:var(--navy);color:var(--cream);text-decoration:none}
+.getapp b{color:var(--gold)}.getapp span{grid-column:1;font-size:.92rem}.getapp svg{grid-area:1/2/3/3}
+.blog{display:grid;gap:12px;padding:20px;border-radius:8px;background:var(--cream)}
+.steplist{margin:0;padding-left:1.4em;display:grid;gap:8px}
+.good{list-style:none;margin:0;padding:0;display:grid;gap:18px}.good h3{margin-bottom:2px}
