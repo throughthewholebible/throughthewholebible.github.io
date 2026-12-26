@@ -21,7 +21,6 @@ let plans = [], site = {}, byDate = new Map(), installEvent = null, shownDay = n
 
 const today = () => iso(new Date());
 const out = (href, text, cls = '') => `<a href="${esc(href)}" target="_blank" rel="noopener"${cls && ` class="${cls}"`}>${text}</a>`;
-const wa = phone => 'https://wa.me/' + phone.replace(/\D/g, '');
 const colour = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#7F9FFF';
 const band = (title, text = '', extra = '') => `<div class="band"><div class="in"><h1>${title}</h1>${text && `<p>${text}</p>`}${extra}</div></div>`;
 const currentPlan = () => plans.find(p => p.end >= today()) || plans.at(-1);
@@ -229,8 +228,7 @@ const copyrightPage = () => band('Copyright and sharing', esc(site.copyright.own
   <p>The King James Version inside the app is in the public domain, except in the United Kingdom, where the Crown holds rights in it. Words in <i>italics</i> were added by its translators to complete the sense. The text is from eBible.org, compared with other copies.</p><p>The other versions open on Bible Gateway. Each one belongs to its own publisher.</p></div><a class="btn" href="#contact">Write to us</a></div>`;
 
 const contactPage = () => band('Contact', 'Your questions and corrections are welcome.') + `<div class="body">
-  <section class="sec"><h2>Write to us</h2><ul class="list">${site.contacts.map(c => `<li>${out(wa(c.phone), `<span>${esc(c.name)}<br><span class="key">${esc(c.phone)} (WhatsApp only)</span></span>${I.go}`)}</li>`).join('')}
-  <li><a href="mailto:${esc(site.email)}"><span>Email<br><span class="key">${esc(site.email)}</span></span>${I.go}</a></li></ul></section>
+  <section class="sec"><h2>Write to us</h2><ul class="list"><li><a href="mailto:${esc(site.email)}"><span>Email<br><span class="key">${esc(site.email)}</span></span>${I.go}</a></li></ul></section>
   <section class="sec"><h2>Read with us</h2><p>Join us on WhatsApp or Telegram to follow the daily readings with others.</p>${groupLinks()}</section>
   <p class="key">${esc(site.place)}</p></div>`;
 
