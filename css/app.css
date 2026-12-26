@@ -250,3 +250,4 @@ details>p{padding:0 0 16px}
 .blog{display:grid;gap:12px;padding:20px;border-radius:8px;background:var(--cream)}
 .steplist{margin:0;padding-left:1.4em;display:grid;gap:8px}
 .good{list-style:none;margin:0;padding:0;display:grid;gap:18px}.good h3{margin-bottom:2px}
+.invite{display:grid;gap:12px;padding:18px 16px;border-left:4px solid var(--gold);background:#FFF8E9;color:#262C42;border-radius:6px;overflow-wrap:anywhere}.invite p{margin:0}

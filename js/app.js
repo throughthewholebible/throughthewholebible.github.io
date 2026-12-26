@@ -4,7 +4,7 @@ import { isDone, toggle, doneIn, getPref, setPref } from './store.js';
 import { wheel } from './wheel.js';
 import { find, loadBooks, loaded, passage, keep, kept, TOTAL, bookName, chapterRef, partChapters, audio } from './bible.js';
 import { loadAudio, canPlay, play, startPlayer, remark } from './player.js';
-import { applyType, typeControls, paint, clear, start, markBooks, markList } from './reader.js';
+import { copy, share, applyType, typeControls, paint, clear, start, markBooks, markList } from './reader.js';
 
 // Bible Gateway's short name for each version, and the name shown on its button.
 const VERSIONS = { KJV: 'KJV', NKJV: 'NKJV', NASB: 'NASB', NIV: 'NIV', NLT: 'NLT', AMP: 'AMP', MSG: 'MSG', GNT: 'GNB' };
@@ -264,6 +264,15 @@ function installPage() {
     ${onPhone() ? '' : '<a class="btn" href="#today">Look inside first</a>'}</div>`;
 }
 
+/** Inviting a friend: the words are in content/site.json, and the blog's Share page uses the same ones. */
+const inviteText = () => site.invite.join('\n\n');
+const sharePage = () => band('Share with a friend', 'Do you know someone who would love to read the Bible? Invite them to read with you.') + `<div class="body">
+  <button class="btn gold" data-invite="share">Share now</button>
+  <div class="plays">${out('https://wa.me/?text=' + encodeURIComponent(inviteText()), 'WhatsApp', 'btn')}<button class="btn" data-invite="copy">Copy the message</button></div>
+  <section class="sec"><h2>This is what they will receive</h2><div class="invite">${site.invite.map(x => `<p>${esc(x).replace(/\n/g, '<br>').replace(/https:[^<\s]+/g, u => `<b>${u}</b>`)}</p>`).join('')}</div></section>
+  <p class="key">You choose who receives it, and you can change the words before you send it. The app does not see your contacts.</p>
+  <p class="quote">“Freely ye have received, freely give.” Matthew 10:8</p></div>`;
+
 /** The way from the app to the blog: that day's post if it is out, otherwise the blog itself. */
 function blogCard(date) {
   const now = new Date(), out5 = date < iso(now) || (date === iso(now) && now.getHours() >= 9);
@@ -280,6 +289,7 @@ function morePage() {
   const standalone = onPhone();
   const links = [['marks', 'My highlights and notes'], ['questions', 'Questions'], ['how', 'How the plan works'], ['copyright', 'Copyright and sharing'], ['contact', 'Contact'], ['about', 'About'], ['privacy', 'Privacy']];
   return band('More') + `<div class="body">
+    <a class="btn gold" href="#share">Share with a friend</a>
     <ul class="list">${links.map(([h, t]) => `<li><a href="#${h}">${t}${I.go}</a></li>`).join('')}<li>${out(site.blog, 'Bible studies on our blog' + I.go)}</li><li>${out(site.website + '#subscribe', 'Get the readings by email' + I.go)}</li></ul>
     <section class="sec"><h2>Read without internet</h2><p>The whole Bible in the King James Version is inside this app. Choose <b>KJV</b> on any day and read without internet. The other versions open on Bible Gateway and need internet.</p><p class="key" id="saved">${savedText()}</p></section>
     <section class="sec"><h2>Bible text</h2><p class="key">How the KJV looks inside the app.</p>${typeControls()}<p class="sample kjv">In the beginning God created the heaven and the earth.</p></section>
@@ -289,12 +299,12 @@ function morePage() {
 }
 
 /** The copyright line at the foot of every page. */
-const footer = () => `<footer class="foot"><p>${esc(site.copyright.owner)}.</p><p>Free to copy and share. Not for sale. <a href="#copyright">Copyright and sharing</a></p></footer>`;
+const footer = () => `<footer class="foot"><p>${esc(site.copyright.owner)}.</p><p>Free to copy and share. Not for sale. <a href="#copyright">Copyright and sharing</a></p><p><a href="#share">Share with a friend</a></p></footer>`;
 
 /* ---------- Moving between pages ---------- */
 
-const PAGES = { read: readPage, listen: listenPage, kjv: chapterPage, marks: marksPage, plan: planPage, progress: progressPage, seasons: seasonsPage, questions: questionsPage, how: howPage, copyright: copyrightPage, contact: contactPage, about: aboutPage, privacy: privacyPage, install: installPage, more: morePage };
-const TITLES = { read: 'King James Version', listen: 'Listen', kjv: 'King James Version', marks: 'My highlights and notes', plan: 'Plan', progress: 'My progress', seasons: 'Seasons', questions: 'Questions', how: 'How the plan works', copyright: 'Copyright and sharing', contact: 'Contact', about: 'About', privacy: 'Privacy', install: 'Get the app', more: 'More' };
+const PAGES = { read: readPage, listen: listenPage, kjv: chapterPage, marks: marksPage, plan: planPage, progress: progressPage, seasons: seasonsPage, questions: questionsPage, how: howPage, copyright: copyrightPage, contact: contactPage, about: aboutPage, privacy: privacyPage, install: installPage, share: sharePage, more: morePage };
+const TITLES = { read: 'King James Version', listen: 'Listen', kjv: 'King James Version', marks: 'My highlights and notes', plan: 'Plan', progress: 'My progress', seasons: 'Seasons', questions: 'Questions', how: 'How the plan works', copyright: 'Copyright and sharing', contact: 'Contact', about: 'About', privacy: 'Privacy', install: 'Get the app', share: 'Share with a friend', more: 'More' };
 
 function show(moved) {
   const hash = location.hash.slice(1);
@@ -335,6 +345,8 @@ main.addEventListener('click', async e => {
   if (link && !navigator.onLine) { e.preventDefault(); location.hash = 'read-' + link.dataset.read; return; }
   const heard = e.target.closest('[data-play]');
   if (heard) return play(heard.dataset.play.split('|'));
+  const invite = e.target.closest('[data-invite]');
+  if (invite) return invite.dataset.invite === 'copy' ? copy(inviteText()) : share(inviteText());
   const t = e.target.closest('[data-tick]');
   if (t) { toggle(t.dataset.tick); return redraw(`[data-tick="${t.dataset.tick}"]`); }
   if (e.target.closest('[data-install]') && installEvent) { installEvent.prompt(); await installEvent.userChoice; installEvent = null; show(false); }
