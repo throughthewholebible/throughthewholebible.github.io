@@ -298,8 +298,8 @@ function morePage() {
     <div class="key"><p>${esc(site.name)}, ${esc(site.place)}</p><p>${esc(currentPlan().hashtag)}</p></div></div>`;
 }
 
-/** The copyright line at the foot of every page. */
-const footer = () => `<footer class="foot"><p>${esc(site.copyright.owner)}.</p><p>Free to copy and share. Not for sale. <a href="#copyright">Copyright and sharing</a></p><p><a href="#share">Share with a friend</a></p></footer>`;
+/** The foot of every page. The name of the copyright owner is only on the Copyright page. */
+const footer = () => `<footer class="foot"><p><a href="#copyright">Copyright and sharing</a> · <a href="#share">Share with a friend</a></p></footer>`;
 
 /* ---------- Moving between pages ---------- */
 
