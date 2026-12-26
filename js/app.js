@@ -294,7 +294,7 @@ const footer = () => `<footer class="foot"><p>${esc(site.copyright.owner)}.</p><
 /* ---------- Moving between pages ---------- */
 
 const PAGES = { read: readPage, listen: listenPage, kjv: chapterPage, marks: marksPage, plan: planPage, progress: progressPage, seasons: seasonsPage, questions: questionsPage, how: howPage, copyright: copyrightPage, contact: contactPage, about: aboutPage, privacy: privacyPage, install: installPage, more: morePage };
-const TITLES = { read: 'King James Version', listen: 'Listen', kjv: 'King James Version', marks: 'My highlights and notes', plan: 'Plan', progress: 'My progress', seasons: 'Seasons', questions: 'Questions', how: 'How the plan works', copyright: 'Copyright and sharing', contact: 'Contact', about: 'About', privacy: 'Privacy', more: 'More' };
+const TITLES = { read: 'King James Version', listen: 'Listen', kjv: 'King James Version', marks: 'My highlights and notes', plan: 'Plan', progress: 'My progress', seasons: 'Seasons', questions: 'Questions', how: 'How the plan works', copyright: 'Copyright and sharing', contact: 'Contact', about: 'About', privacy: 'Privacy', install: 'Get the app', more: 'More' };
 
 function show(moved) {
   const hash = location.hash.slice(1);
