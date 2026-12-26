@@ -22,6 +22,8 @@ let plans = [], site = {}, byDate = new Map(), installEvent = null, shownDay = n
 const today = () => iso(new Date());
 const out = (href, text, cls = '') => `<a href="${esc(href)}" target="_blank" rel="noopener"${cls && ` class="${cls}"`}>${text}</a>`;
 const colour = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#7F9FFF';
+/** A picture at the foot of the blue heading. It is only for looks, so it has no words for screen readers. */
+const scene = name => `<img class="scene" src="img/${name}.webp" alt="">`;
 const band = (title, text = '', extra = '') => `<div class="band"><div class="in"><h1>${title}</h1>${text && `<p>${text}</p>`}${extra}</div></div>`;
 const currentPlan = () => plans.find(p => p.end >= today()) || plans.at(-1);
 const planFor = id => plans.find(p => p.id === id) || currentPlan();
@@ -221,18 +223,18 @@ function questionsPage() {
       <p>For any other question, <a href="#contact">write to us</a>.</p></div>`;
 }
 
-const howPage = () => band('How the plan works') + `<div class="body">${site.how.map(([h, t]) => `<section class="prose"><h2>${esc(h)}</h2><p>${esc(t)}</p></section>`).join('')}<section class="prose"><h2>Old Testament meets New</h2><p>The Old Testament and the New tell one story. Each day shows where a passage in the Old Testament is answered in the New. Some are prophecies fulfilled: Micah 5:2 said that the ruler would come from Bethlehem, and Jesus was born there (Matthew 2:1–6). Others are passages that the New Testament quotes or explains.</p><p>${signs()}</p></section></div>`;
+const howPage = () => band('How the plan works', '', scene('road')) + `<div class="body">${site.how.map(([h, t]) => `<section class="prose"><h2>${esc(h)}</h2><p>${esc(t)}</p></section>`).join('')}<section class="prose"><h2>Old Testament meets New</h2><p>The Old Testament and the New tell one story. Each day shows where a passage in the Old Testament is answered in the New. Some are prophecies fulfilled: Micah 5:2 said that the ruler would come from Bethlehem, and Jesus was born there (Matthew 2:1–6). Others are passages that the New Testament quotes or explains.</p><p>${signs()}</p></section></div>`;
 
 const copyrightPage = () => band('Copyright and sharing', esc(site.copyright.owner)) + `<div class="body"><div class="prose"><p class="quote">“Freely ye have received, freely give.” Matthew 10:8</p>${site.copyright.paragraphs.map(p => `<p>${esc(p)}</p>`).join('')}
   <p>Scripture quotations are from the King James Version. Cross-references checked against ${out('https://www.openbible.info/', 'OpenBible.info')} (${out('https://creativecommons.org/licenses/by/4.0/', 'CC BY')}).</p>
   <p>The King James Version inside the app is in the public domain, except in the United Kingdom, where the Crown holds rights in it. Words in <i>italics</i> were added by its translators to complete the sense. The text is from eBible.org, compared with other copies.</p><p>The other versions open on Bible Gateway. Each one belongs to its own publisher.</p></div><a class="btn" href="#contact">Write to us</a></div>`;
 
-const contactPage = () => band('Contact', 'Your questions and corrections are welcome.') + `<div class="body">
+const contactPage = () => band('Contact', 'Your questions and corrections are welcome.', scene('hills')) + `<div class="body">
   <section class="sec"><h2>Write to us</h2><ul class="list"><li><a href="mailto:${esc(site.email)}"><span>Email<br><span class="key">${esc(site.email)}</span></span>${I.go}</a></li></ul></section>
   <section class="sec"><h2>Read with us</h2><p>Join us on WhatsApp or Telegram to follow the daily readings with others.</p>${groupLinks()}</section>
   <p class="key">${esc(site.place)}</p></div>`;
 
-const aboutPage = () => band('About', esc(site.tagline)) + `<div class="body"><div class="prose">${site.about.map(p => `<p>${esc(p)}</p>`).join('')}</div><a class="btn" href="#contact">Contact us</a></div>`;
+const aboutPage = () => band('About', esc(site.tagline), scene('open-bible')) + `<div class="body"><div class="prose">${site.about.map(p => `<p>${esc(p)}</p>`).join('')}</div><a class="btn" href="#contact">Contact us</a></div>`;
 
 const privacyPage = () => band('Privacy') + `<div class="body"><div class="prose">
   <p>This app does not ask for your name, and it does not collect or send any information about you. It has no accounts, no advertisements and no tracking.</p>
@@ -256,7 +258,7 @@ function installPage() {
     ['Make it your own', 'Highlight verses in four colours, write notes, and choose the size and type of the letters.'],
     ['Compare and share', 'See a verse in seven other versions, or share it with its reference.'],
     ['Free and small', 'About 5 MB with the whole KJV. No payment, no account and no advertisements.']];
-  return band('Your daily Bible in one app', onPhone() ? 'It is already on this phone.' : 'Free, small and easy to install.')
+  return band('Your daily Bible in one app', onPhone() ? 'It is already on this phone.' : 'Free, small and easy to install.', scene('open-bible'))
     + `<div class="body">${onPhone() ? '<a class="btn gold" href="#today">Open today’s readings</a>' : installEvent ? '<button class="btn gold" data-install>Install the app</button>' : `<section class="sec">${steps()}</section>`}
     <ul class="good">${good.map(([h, t]) => `<li><h3>${h}</h3><p>${t}</p></li>`).join('')}</ul>
     ${onPhone() ? '' : '<a class="btn" href="#today">Look inside first</a>'}</div>`;

@@ -231,7 +231,7 @@
   {
    "topic": "The plan",
    "q": "Why does it not run from Genesis to Revelation?",
-   "a": "It follows the seasons: Genesis at the new year, the cross before Easter, the birth of Jesus before Christmas. Every verse of the Bible is still read between 1 January and 31 December 2027.",
+   "a": "It follows the seasons: Genesis at the new year, the crucifixion before Easter, the birth of Jesus before Christmas. Every verse of the Bible is still read between 1 January and 31 December 2027.",
    "days": []
   },
   {
@@ -243,7 +243,7 @@
   {
    "topic": "The plan",
    "q": "Why are some days longer?",
-   "a": "A rich season carries more. The average is 12 to 13 minutes a day, and the longest day takes about 19 minutes.",
+   "a": "A rich season carries more. Set aside 15 to 30 minutes a day, so that you can read, think and pray.",
    "days": []
   },
   {
@@ -324,7 +324,7 @@
   },
   {
    "topic": "Passages people ask about",
-   "q": "The reading is Jonah 2. Why does the link begin at Jonah 1:17?",
+   "q": "Why does the reading begin at Jonah 1:17?",
    "a": "That verse has the words “three days and three nights”. In Hebrew Bibles it is the first verse of chapter 2.",
    "days": [
     "2027-03-27"
@@ -333,7 +333,7 @@
   {
    "topic": "Passages people ask about",
    "q": "Is Friday to Sunday “three days and three nights”?",
-   "a": "Part of a day could be counted as a day. Esther called a fast of “three days, night or day”, yet went to the king “on the third day” (Esther 4:16; 5:1). Some teachers place the cross earlier in the week. The Gospels are clear that He rose on the first day of the week (Luke 24:1–7).",
+   "a": "Part of a day could be counted as a day. Esther called a fast of “three days, night or day”, yet went to the king “on the third day” (Esther 4:16; 5:1). Some teachers place the crucifixion earlier in the week. The Gospels are clear that He rose on the first day of the week (Luke 24:1–7).",
    "days": [
     "2027-03-27",
     "2027-10-10"
@@ -369,7 +369,7 @@
   {
    "topic": "Passages people ask about",
    "q": "Who bought the tomb, Abraham or Jacob?",
-   "a": "Joshua 24:32 says Jacob bought the ground at Shechem. Acts 7:16 names Abraham, who bought a tomb at Hebron (Genesis 23). Many teachers think Stephen joins the two purchases in one short sentence.",
+   "a": "Joshua 24:32 says Jacob bought the ground at Shechem. Genesis 23 says Abraham bought a burial cave near Hebron. In Acts 7:16, Stephen names Abraham and Sychem, which is Shechem, in one short sentence. Many teachers think he joins the two purchases. This is an explanation. The Bible itself does not say how they fit together.",
    "days": [
     "2027-06-15"
    ]
@@ -377,7 +377,7 @@
   {
    "topic": "Passages people ask about",
    "q": "Which Zechariah did Jesus mean?",
-   "a": "Matthew 23:35 calls him son of Barachias. The Zechariah killed in the Temple court was a son of Jehoiada (2 Chronicles 24:20–21). Most likely they are the same man, but not every teacher agrees.",
+   "a": "Matthew 23:35 calls him son of Barachias. The Zechariah killed in the Temple court was a son of Jehoiada (2 Chronicles 24:20–21). Many teachers believe they are the same man. Others think Jesus meant another Zechariah, such as the prophet, who was the son of Berechiah (Zechariah 1:1).",
    "days": [
     "2027-11-15"
    ]
@@ -594,7 +594,7 @@
   {"date": "2027-07-19", "ot": ["Jeremiah 1-2"], "nt": ["Romans 4"], "psalm": ["Psalm 32"], "proverbs": ["Proverbs 21:9-15"], "theme": "Justice and the cry of the poor", "season": "Fall of Jerusalem: study", "focus": "Jeremiah warns for about forty years. Would we have listened?", "links": [{"kind": "star", "old": "Psalm 32:1", "new": "Romans 4:7", "note": "Blessed is the forgiven man."}, {"kind": "link", "old": "Jeremiah 1:5", "new": "Galatians 1:15", "note": "Called before birth: Jeremiah and Paul."}]},
   {"date": "2027-07-20", "ot": ["Jeremiah 3-4"], "nt": ["Romans 5"], "psalm": ["Psalm 10"], "proverbs": ["Proverbs 11:1-6"], "theme": "Honest scales", "season": "Fall of Jerusalem: study", "links": [{"kind": "star", "old": "Psalm 10:7", "new": "Romans 3:14", "note": "A mouth full of cursing."}, {"kind": "link", "old": "Jeremiah 4:4", "new": "Romans 2:29", "note": "Circumcision of the heart."}]},
   {"date": "2027-07-21", "ot": ["Jeremiah 5-6"], "nt": ["Romans 6"], "psalm": ["Psalm 7"], "proverbs": ["Proverbs 14:16-21"], "theme": "Quick temper, kind heart", "season": "Fall of Jerusalem: study", "links": [{"kind": "star", "old": "Jeremiah 5:21", "new": "Mark 8:18", "note": "Eyes that do not see."}]},
-  {"date": "2027-07-22", "ot": ["Jeremiah 7-8"], "nt": ["Romans 7"], "psalm": ["Psalm 109:1-20"], "proverbs": ["Proverbs 13:7-11"], "theme": "True and false riches", "season": "Fall of Jerusalem: study", "links": [{"kind": "star", "old": "Jeremiah 7:11", "new": "Matthew 21:13", "note": "“A den of robbers”: Jesus quotes it in the Temple."}, {"kind": "star", "old": "Psalm 109:8", "new": "Acts 1:20", "note": "Another takes the traitor’s office."}]},
+  {"date": "2027-07-22", "ot": ["Jeremiah 7-8"], "nt": ["Romans 7"], "psalm": ["Psalm 109:1-20"], "proverbs": ["Proverbs 13:7-11"], "theme": "True and false riches", "season": "Fall of Jerusalem: study", "links": [{"kind": "star", "old": "Jeremiah 7:11", "new": "Matthew 21:13", "note": "Jeremiah says “a den of robbers”. Jesus quotes him in the Temple and says “a den of thieves”."}, {"kind": "star", "old": "Psalm 109:8", "new": "Acts 1:20", "note": "Another takes the traitor’s office."}]},
   {"date": "2027-07-23", "ot": ["Jeremiah 9-11"], "nt": ["Romans 8:1-17"], "psalm": ["Psalm 109:21-31"], "proverbs": ["Proverbs 14:28-35"], "theme": "A strong nation, a sure hope", "season": "Fall of Jerusalem: study", "links": [{"kind": "star", "old": "Jeremiah 9:24", "new": "1 Corinthians 1:31", "note": "Glory only in the Lord."}, {"kind": "link", "old": "Psalm 109:25", "new": "Matthew 27:39", "note": "They shook their heads at Him."}]},
   {"date": "2027-07-24", "ot": ["Jeremiah 12-14"], "nt": ["Romans 8:18-39"], "psalm": ["Psalm 44"], "proverbs": ["Proverbs 16:25-33"], "theme": "Ruling your spirit", "season": "Fall of Jerusalem: study", "links": [{"kind": "star", "old": "Psalm 44:22", "new": "Romans 8:36–37", "note": "Killed all the day long, yet more than conquerors."}, {"kind": "compare", "old": "Jeremiah 12:7", "new": "Matthew 23:38", "note": "God leaves His house."}]},
   {"date": "2027-07-25", "ot": ["Jeremiah 15-17"], "nt": ["Romans 9"], "psalm": ["Psalm 11"], "proverbs": ["Proverbs 15:8-12"], "theme": "What the LORD sees", "season": "Fall of Jerusalem: study", "links": [{"kind": "link", "old": "Jeremiah 17:10", "new": "Revelation 2:23", "note": "God searches the heart."}]},
@@ -710,7 +710,7 @@
   {"date": "2027-11-12", "ot": ["2 Chronicles 16-18"], "nt": ["Revelation 2"], "psalm": ["Psalm 2"], "proverbs": ["Proverbs 23:19-28"], "theme": "My son, give me your heart", "season": "Finishing well", "focus": "Asa began well and ended badly. “Be thou faithful unto death” (Revelation 2:10).", "links": [{"kind": "star", "old": "Psalm 2:2", "new": "Acts 4:26", "note": "Rulers gather against the Lord’s Anointed."}, {"kind": "link", "old": "2 Chronicles 18:16", "new": "Matthew 9:36", "note": "Scattered, without a shepherd."}]},
   {"date": "2027-11-13", "ot": ["2 Chronicles 19-20"], "nt": ["Revelation 3"], "psalm": ["Psalm 76"], "proverbs": ["Proverbs 20:26-30"], "theme": "The candle of the LORD", "season": "Finishing well", "links": [{"kind": "star", "old": "2 Chronicles 20:7", "new": "James 2:23", "note": "Abraham, the friend of God."}, {"kind": "link", "old": "Proverbs 20:27", "new": "1 Corinthians 2:11", "note": "The spirit of man searches within."}]},
   {"date": "2027-11-14", "ot": ["2 Chronicles 21-23"], "nt": ["Revelation 4-5"], "psalm": ["Psalm 111"], "proverbs": ["Proverbs 20:13-18"], "theme": "Work, buying and counsel", "season": "Finishing well", "links": [{"kind": "compare", "old": "2 Chronicles 22:11", "new": "Matthew 2:13", "note": "A royal child hidden from a murderer."}, {"kind": "star", "old": "Psalm 111:9", "new": "Luke 1:68", "note": "He sent redemption to His people."}]},
-  {"date": "2027-11-15", "ot": ["2 Chronicles 24-25"], "nt": ["Revelation 6:1-7:8"], "psalm": ["Psalm 75"], "proverbs": ["Proverbs 13:20-25"], "theme": "Walk with the wise", "season": "Finishing well", "focus": "Joash did right while the priest lived (2 Chronicles 24:2). Is your faith your own?", "links": [{"kind": "link", "old": "2 Chronicles 24:20–21", "new": "Matthew 23:35", "note": "Zechariah, killed in the Temple court; most likely the man Jesus names."}, {"kind": "link", "old": "Psalm 75:8", "new": "Revelation 14:10", "note": "The cup of God’s wrath."}]},
+  {"date": "2027-11-15", "ot": ["2 Chronicles 24-25"], "nt": ["Revelation 6:1-7:8"], "psalm": ["Psalm 75"], "proverbs": ["Proverbs 13:20-25"], "theme": "Walk with the wise", "season": "Finishing well", "focus": "Joash did right while the priest lived (2 Chronicles 24:2). Is your faith your own?", "links": [{"kind": "link", "old": "2 Chronicles 24:20–21", "new": "Matthew 23:35", "note": "Zechariah, killed in the Temple court. Many teachers believe he is the man Jesus names."}, {"kind": "link", "old": "Psalm 75:8", "new": "Revelation 14:10", "note": "The cup of God’s wrath."}]},
   {"date": "2027-11-16", "ot": ["2 Chronicles 26-28"], "nt": ["Revelation 7:9-8:13"], "psalm": ["Psalm 90"], "proverbs": ["Proverbs 16:16-24"], "theme": "Pride and pleasant words", "season": "Finishing well", "focus": "Uzziah was helped until he was strong; then came pride (2 Chronicles 26:15–16).", "links": [{"kind": "compare", "old": "2 Chronicles 28:15", "new": "Luke 10:34", "note": "Men of Samaria clothe, feed, anoint and carry the wounded."}, {"kind": "star", "old": "Psalm 90:4", "new": "2 Peter 3:8", "note": "A thousand years as one day."}]},
   {"date": "2027-11-17", "ot": ["2 Chronicles 29-30"], "nt": ["Revelation 9"], "psalm": ["Psalm 39"], "proverbs": ["Proverbs 29:22-27"], "theme": "The fear of man is a snare", "season": "Finishing well", "links": [{"kind": "compare", "old": "2 Chronicles 30:1", "new": "1 Corinthians 5:8", "note": "Hezekiah calls the people to the Passover, and Paul writes, “Let us keep the feast”."}, {"kind": "link", "old": "Psalm 39:12", "new": "Hebrews 11:13", "note": "A stranger and sojourner here."}]},
   {"date": "2027-11-18", "ot": ["2 Chronicles 31-32"], "nt": ["Revelation 10:1-11:14"], "psalm": ["Psalm 103"], "proverbs": ["Proverbs 21:16-21"], "theme": "The love of pleasure", "season": "Finishing well", "links": [{"kind": "link", "old": "2 Chronicles 32:7–8", "new": "Romans 8:31", "note": "“With us is the LORD our God.”"}, {"kind": "star", "old": "Psalm 103:17", "new": "Luke 1:50", "note": "Mercy from generation to generation."}]},

@@ -9,7 +9,7 @@ import hashlib, json, re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FOLDERS = ["css", "js", "fonts", "icons", "plans", "content", "audio"]
+FOLDERS = ["css", "js", "fonts", "icons", "plans", "content", "audio", "img"]
 
 files = ["index.html", "manifest.json"] + sorted(
     p.relative_to(ROOT).as_posix() for d in FOLDERS for p in (ROOT / d).rglob("*") if p.is_file())
