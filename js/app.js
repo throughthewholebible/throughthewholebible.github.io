@@ -2,7 +2,7 @@
 import { esc, iso, parse, dash, longDate, shortRefs, gateway, MONTHS, WEEK } from './text.js';
 import { isDone, toggle, doneIn, getPref, setPref } from './store.js';
 import { wheel } from './wheel.js';
-import { find, loadBooks, loaded, passage, keep, kept, TOTAL, bookName, chapterRef, audio } from './bible.js';
+import { find, loadBooks, loaded, passage, keep, kept, TOTAL, bookName, chapterRef, partChapters, audio } from './bible.js';
 import { loadAudio, canPlay, play, startPlayer, remark } from './player.js';
 import { applyType, typeControls, paint, clear, start, markBooks, markList } from './reader.js';
 
@@ -96,6 +96,15 @@ function listenPage(date) {
     <ul class="hear">${row('Old Testament', d.ot)}${row('New Testament', d.nt)}${row('Psalm', d.psalm)}${row('Proverbs', d.proverbs)}</ul></div>`;
 }
 
+/** After a reading: the rest of a chapter it only partly covers, or, if it covers whole chapters, the chapter that follows. */
+function onward(ref, alone = true) {
+  const f = find(ref), b = f.book + 1, last = f.c2 || f.c1;
+  const go = (c, text) => chapterRef(b, c) ? `<a class="btn" href="#kjv-${b}-${c}">${text} ${esc(chapterRef(b, c))}</a>` : '';
+  const cut = partChapters(ref);
+  return `<div class="stack onward">${cut.length ? cut.map(c => go(c, 'Read the full chapter:')).join('') : alone ? go(last + 1, 'Continue to') : ''}</div>`;
+}
+let cameFrom = null; // the reading that the reader left to read more of its book
+
 /** The King James text of one reading (0, 1, 2…) or of the whole day ("all"), from inside the app. */
 function readPage(arg) {
   const date = arg.slice(0, 10), which = arg.slice(11), d = byDate.get(date);
@@ -104,10 +113,12 @@ function readPage(arg) {
   const refs = one ? [one] : all, done = isDone(date), next = one && all[i + 1];
   const books = refs.map(r => find(r).book);
   if (!loaded(books)) waitFor(books, 'read-' + arg);
-  const text = loaded(books) ? refs.map(r => (one ? '' : `<h2 class="ref">${esc(dash(r))}</h2>`) + passage(r)).join('') : '<p class="wait">Opening the reading…</p>';
+  cameFrom = { hash: 'read-' + arg, name: one ? dash(one) : longDate(date), books: books.map(b => b + 1) };
+  const text = loaded(books) ? refs.map(r => (one ? '' : `<h2 class="ref">${esc(dash(r))}</h2>`) + passage(r) + (one ? '' : onward(r, false))).join('') : '<p class="wait">Opening the reading…</p>';
   return `<div class="band"><div class="in"><h1>${one ? esc(dash(one)) : longDate(date)}</h1><p>King James Version</p>
     <div class="steps"><a href="#day-${date}">Back to ${longDate(date)}</a>${one && i ? `<a href="#read-${date}-${i - 1}">Previous reading</a>` : ''}</div></div></div>
   <div class="body">${one ? listen(refs) : `<a class="btn tick" href="#listen-${date}">${I.ear}Listen to them in KJV</a>`}${readingTools()}<article class="kjv" data-refs="${esc(refs.join('|'))}">${text}</article>
+    ${one && loaded(books) ? onward(one) : ''}
     ${next ? `<a class="btn navy" href="#read-${date}-${i + 1}">Next: ${esc(dash(next))}</a>` : `<button class="btn tick ${done ? 'navy' : 'gold'}" data-tick="${date}" aria-pressed="${done}">${done ? I.tick + 'Read' : 'Mark this day as read'}</button>`}
     <p class="key">${out(gateway(refs.join('; '), getPref('version', 'KJV') === 'KJV' ? 'NKJV' : getPref('version', 'KJV')), 'Compare another version on Bible Gateway')} (needs internet)</p></div>`;
 }
@@ -121,7 +132,7 @@ function chapterPage(arg) {
   if (!loaded([b - 1])) { waitFor([b - 1], 'kjv-' + arg); return band(`${bookName(b)} ${c}`, 'King James Version') + '<p class="wait">Opening the chapter…</p>'; }
   const ref = chapterRef(b, c);
   if (!ref) return morePage();
-  return band(ref, 'King James Version', `<div class="steps"><a href="#marks">My highlights and notes</a></div>`) + `<div class="body">${listen([ref])}${readingTools()}<article class="kjv" data-refs="${esc(ref)}">${passage(ref)}</article>
+  return band(ref, 'King James Version', `<div class="steps">${cameFrom?.books.includes(b) ? `<a href="#${cameFrom.hash}">Back to ${esc(cameFrom.name)}</a>` : ''}<a href="#marks">My highlights and notes</a></div>`) + `<div class="body">${listen([ref])}${readingTools()}<article class="kjv" data-refs="${esc(ref)}">${passage(ref)}</article>
     <div class="stack duo">${c > 1 ? `<a class="btn" href="#kjv-${b}-${c - 1}">Chapter ${c - 1}</a>` : '<span></span>'}${chapterRef(b, c + 1) ? `<a class="btn" href="#kjv-${b}-${c + 1}">Chapter ${c + 1}</a>` : ''}</div></div>`;
 }
 

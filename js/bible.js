@@ -51,6 +51,13 @@ export function verses(ref) {
   return list;
 }
 
+/** The chapters that a reading covers only in part. */
+export function partChapters(ref) {
+  const { book } = find(ref), count = {};
+  for (const [c] of verses(ref)) count[c] = (count[c] || 0) + 1;
+  return Object.keys(count).map(Number).filter(c => count[c] < books.get(book).chapters[c - 1].length);
+}
+
 export function passage(ref) {
   const { book } = find(ref), { titles = {}, letters = [], chapters } = books.get(book), list = verses(ref);
   const many = list[0][0] !== list.at(-1)[0];

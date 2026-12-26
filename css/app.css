@@ -186,6 +186,7 @@ details>p{padding:0 0 16px}
 .prose{display:grid;gap:14px;max-width:62ch}
 .quote{font:italic 400 1.2rem/1.4 var(--serif)}
 .stack{display:grid;gap:10px}
+.onward{margin:20px 0}.onward:empty{display:none}.kjv .onward{font-family:var(--sans)}
 .foot{max-width:720px;margin:auto;padding:16px 20px 32px;border-top:1px solid var(--line);font-size:.88rem;color:var(--soft);text-align:center;display:grid;gap:4px}
 @media(max-width:430px){.months{grid-template-columns:repeat(4,minmax(0,1fr))}.dayhead h1{font-size:2.2rem}}
 @media(max-width:350px){.mini{width:84px}.dayhead h1{font-size:1.9rem}}
