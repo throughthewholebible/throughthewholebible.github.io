@@ -68,7 +68,7 @@ function dayPage(date, isToday) {
     </section>
     ${d.focus ? `<p class="note">${esc(d.focus)}</p>` : ''}
     ${onPhone() ? '' : `<a class="getapp" href="#install"><b>Put this app on your phone</b><span>Free. Opens without internet.</span>${I.go}</a>`}
-    <section class="sec"><h2>Old Testament meets New</h2><ul class="meets">${d.links.map(meets).join('')}</ul>
+    <section class="sec"><h2>Old Testament meets New</h2><p class="key">Where Old Testament prophecies are fulfilled in the New, and where the New Testament quotes or explains the Old.</p><ul class="meets">${d.links.map(meets).join('')}</ul>
       <details><summary>What the signs mean</summary><p class="key">${signs()}</p></details></section>
     ${asked.length ? `<section class="sec"><h2>You may ask</h2><div>${asked.map(question).join('')}</div></section>` : ''}
     ${blogCard(date)}
@@ -222,7 +222,7 @@ function questionsPage() {
       <p>For any other question, <a href="#contact">write to us</a>.</p></div>`;
 }
 
-const howPage = () => band('How the plan works') + `<div class="body">${site.how.map(([h, t]) => `<section class="prose"><h2>${esc(h)}</h2><p>${esc(t)}</p></section>`).join('')}<section class="prose"><h2>Old Testament meets New</h2><p>Each day shows where a passage in the Old Testament is answered in the New.</p><p>${signs()}</p></section></div>`;
+const howPage = () => band('How the plan works') + `<div class="body">${site.how.map(([h, t]) => `<section class="prose"><h2>${esc(h)}</h2><p>${esc(t)}</p></section>`).join('')}<section class="prose"><h2>Old Testament meets New</h2><p>The Old Testament and the New tell one story. Each day shows where a passage in the Old Testament is answered in the New. Some are prophecies fulfilled: Micah 5:2 said that the ruler would come from Bethlehem, and Jesus was born there (Matthew 2:1–6). Others are passages that the New Testament quotes or explains.</p><p>${signs()}</p></section></div>`;
 
 const copyrightPage = () => band('Copyright and sharing', esc(site.copyright.owner)) + `<div class="body"><div class="prose"><p class="quote">“Freely ye have received, freely give.” Matthew 10:8</p>${site.copyright.paragraphs.map(p => `<p>${esc(p)}</p>`).join('')}
   <p>Scripture quotations are from the King James Version. Cross-references checked against ${out('https://www.openbible.info/', 'OpenBible.info')} (${out('https://creativecommons.org/licenses/by/4.0/', 'CC BY')}).</p>
