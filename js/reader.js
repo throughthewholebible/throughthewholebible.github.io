@@ -1,5 +1,5 @@
 // Reading the KJV: text size and font, choosing verses, highlights, notes, copying and sharing.
-import { esc, dash } from './text.js';
+import { esc, dash, gateway } from './text.js';
 import { getPref, setPref, marks, setMark } from './store.js';
 import { bookName, verseText } from './bible.js';
 import { canHear, hear } from './player.js';
@@ -9,7 +9,7 @@ const SIZES = [80, 90, 100, 115, 130, 150, 175, 200];
 const FONTS = [['classic', 'Classic'], ['modern', 'Modern'], ['clear', 'Easy to read']];
 const root = document.documentElement;
 const chosen = new Set();
-let bar, box, says, tagline = '';
+let bar, box, says, tagline = '', versions = {};
 
 /* ---------- Text size and font ---------- */
 
@@ -129,6 +129,18 @@ function writeNote(keys) {
   box.showModal(); box.querySelector('textarea').focus();
 }
 
+/* ---------- The same verse in other versions ---------- */
+
+/** The chosen verses in the KJV, with a button for each other version. Those open on Bible Gateway, at these verses only. */
+function otherVersions(keys) {
+  const ref = label(keys), one = keys.length === 1 && 'https://www.biblegateway.com/verse/en/' + encodeURIComponent(ref);
+  const out = (href, text, cls) => `<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener">${text}</a>`;
+  box.innerHTML = `<form method="dialog"><h2>${esc(dash(ref))}</h2><p class="same"><b>KJV</b> ${esc(keys.map(k => plain(verseText(k))).join(' '))}</p>
+    <p class="key">See the same ${keys.length > 1 ? 'verses' : 'verse'} in</p><div class="others">${Object.entries(versions).filter(([v]) => v !== 'KJV').map(([v, n]) => out(gateway(ref, v), n, 'btn')).join('')}</div>
+    ${one ? out(one, 'All versions on one page', 'btn gold') : ''}<p class="vnote">These open on Bible Gateway and need internet. Come back here to choose another version.</p><button class="btn" value="">Close</button></form>`;
+  box.onclose = null; box.showModal(); box.scrollTop = 0;
+}
+
 /* ---------- The page of highlights and notes ---------- */
 
 export const markBooks = () => [...new Set(Object.keys(marks()).map(k => parts(k)[0] - 1))];
@@ -143,13 +155,14 @@ const allMarks = () => 'My highlights and notes\n\n' + Object.keys(marks()).sort
 
 /* ---------- Starting ---------- */
 
-export function start(name, hashtag) {
+export function start(name, hashtag, names) {
+  versions = names;
   tagline = `\n\n${name}\n${hashtag}`;
   const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   document.querySelector('.tabs').insertAdjacentHTML('beforebegin', `<section class="bar" aria-label="Chosen verses" hidden>
     <div class="barhead"><b class="what" aria-live="polite"></b><button data-do="close" aria-label="Close">${icon('M6 6l12 12M18 6L6 18')}</button></div>
     <div class="paints">${COLOURS.map(([id, n]) => `<button data-paint="${id}" aria-label="Highlight in ${n.toLowerCase()}"><i></i></button>`).join('')}<button data-do="plain" class="text" hidden>Remove colour</button></div>
-    <div class="acts"><button data-do="hear">${icon('M4 10v4h4l5 4V6l-5 4zM16.500 9a4 4 0 0 1 0 6')}Listen</button><button data-do="note">${icon('M5 19l1-4L16 5l3 3L9 18zM14 7l3 3')}Note</button><button data-do="copy">${icon('M9 9h11v11H9zM5 15H4V4h11v1')}Copy</button><button data-do="share">${icon('M12 15V4M8 8l4-4 4 4M5 12v8h14v-8')}Share</button></div></section>
+    <div class="acts"><button data-do="hear">${icon('M4 10v4h4l5 4V6l-5 4zM16.500 9a4 4 0 0 1 0 6')}Listen</button><button data-do="note">${icon('M5 19l1-4L16 5l3 3L9 18zM14 7l3 3')}Note</button><button data-do="copy">${icon('M9 9h11v11H9zM5 15H4V4h11v1')}Copy</button><button data-do="share">${icon('M12 15V4M8 8l4-4 4 4M5 12v8h14v-8')}Share</button></div><button data-do="versions" class="more">See in other versions</button></section>
     <dialog class="sheet"></dialog><p class="says" role="status"></p>`);
   bar = document.querySelector('.bar'); box = document.querySelector('.sheet'); says = document.querySelector('.says');
   bar.addEventListener('click', e => {
@@ -159,6 +172,7 @@ export function start(name, hashtag) {
     if (b.dataset.do === 'close') { clear(); paint(); }
     if (b.dataset.do === 'hear') { hear(keys[0]); clear(); paint(); }
     if (b.dataset.do === 'note') writeNote(keys);
+    if (b.dataset.do === 'versions') otherVersions(keys);
     if (b.dataset.do === 'copy') { copy(wording(keys)); clear(); paint(); }
     if (b.dataset.do === 'share') share(wording(keys) + tagline);
   });

@@ -308,7 +308,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent 
 
 document.documentElement.classList.toggle('large', getPref('size', '') === 'large');
 applyType();
-try { await Promise.all([load(), loadAudio()]); startPlayer(); start(site.name, currentPlan().hashtag); show(false); }
+try { await Promise.all([load(), loadAudio()]); startPlayer(); start(site.name, currentPlan().hashtag, VERSIONS); show(false); }
 catch (err) { console.error(err); main.innerHTML = '<p class="wait">The plan could not be opened. Check your internet connection for this first visit, then open the app again.</p>'; }
 
 // Keeps a copy of the app on the phone, so that it opens without internet.
