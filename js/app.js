@@ -165,7 +165,7 @@ function noDay(date) {
 const meets = l => `<li><div class="pair">${l.kind === 'star' ? I.star : ''}${l.kind === 'compare' ? 'Compare ' : ''}<b>${esc(l.old)}</b>${l.kind === 'compare' ? 'with' : I.to}<b>${esc(l.new)}</b></div><p>${esc(l.note)}</p></li>`;
 const signs = () => `${I.star} The New Testament itself quotes that passage, or refers to it or its event.<br>${I.to} with no star: a link found in a published Bible cross-reference list.<br><b>Compare</b>: a teaching comparison made for this plan, to be tested by Scripture.`;
 const question = q => `<details><summary>${esc(q.q)}</summary><p>${esc(q.a)}</p>${q.days.length ? `<div class="links">${q.days.map(x => `<a href="#day-${x}">${longDate(x)}</a>`).join('')}</div>` : ''}</details>`;
-const shareText = d => `*${WEEK[parse(d.date).getDay()]} ${longDate(d.date)}*\n${d.special || d.season}\n\nOld Testament: ${dash(d.ot.join('; '))}\nNew Testament: ${dash(d.nt.join('; '))}\n${dash(d.psalm.join('; '))}\n${dash(d.proverbs.join('; '))}\n\nThrough The Whole Bible\n${d.plan.hashtag}\n${site.website}`;
+const shareText = d => `*${WEEK[parse(d.date).getDay()]} ${longDate(d.date)}*\n${d.special || d.season}\n\nOld Testament: ${dash(d.ot.join('; '))}, New Testament: ${dash(d.nt.join('; '))}, ${dash(d.psalm.join('; '))}, ${dash(d.proverbs.join('; '))}.\n\nThrough The Whole Bible\n${d.plan.hashtag}\n${site.website}`;
 const groupLinks = () => `<div class="stack two">${out(site.whatsappGroup, 'Join our WhatsApp group', 'btn navy')}${out(site.telegram, 'Join us on Telegram', 'btn')}</div>`;
 
 function planPicker(plan, route) {
