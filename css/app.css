@@ -130,7 +130,7 @@ details>p{padding:0 0 16px}
 .paints{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
 .paints button{padding:0;min-width:48px;display:grid;place-items:center}.paints i{width:34px;height:34px;border-radius:50%;background:var(--mark);border:1px solid rgb(38 44 66/.35)}
 .paints .text{margin-left:auto;font-size:.88rem;text-decoration:underline;text-underline-offset:3px}
-.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+.acts{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-top:6px}
 .acts button{display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--navy);border-radius:6px;font-size:.92rem;padding:0 4px}
 .sheet{width:min(520px,calc(100% - 32px));border:0;border-radius:8px;padding:20px;color:var(--ink);background:var(--page)}
 .sheet::backdrop{background:rgb(38 44 66/.6)}
@@ -227,7 +227,13 @@ details>p{padding:0 0 16px}
 .ptop{display:flex;align-items:center;justify-content:space-between;gap:12px}.ptop button{margin-right:-12px}
 .ptop b{font:500 1.1rem/1.25 var(--serif);display:block}.player .wait{padding:0;font-size:.8rem;display:block}
 .player .wait:empty{display:none}
-.line{height:3px;background:#4A5276;border-radius:2px;overflow:hidden}.line i{display:block;height:100%;width:0;background:var(--gold)}
+.seekrow{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;font-size:.8rem;font-variant-numeric:tabular-nums}
+.seek{-webkit-appearance:none;appearance:none;width:100%;height:36px;margin:0;background:none;cursor:pointer;touch-action:none}
+.seek::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--gold) var(--at,0%),#5A638A var(--at,0%))}
+.seek::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--gold) var(--at,0%),#5A638A var(--at,0%))}
+.seek::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7px;border:0;border-radius:50%;background:var(--gold)}
+.seek::-moz-range-thumb{width:20px;height:20px;border:0;border-radius:50%;background:var(--gold)}
+@media(max-width:350px){.acts svg{display:none}}
 .pkeys{display:grid;grid-template-columns:48px 56px 48px 1fr;align-items:center;gap:8px;margin-top:6px}
 .player .main{width:52px;height:52px;border-radius:50%;background:var(--gold);color:var(--navy)}.player .main svg{fill:currentColor;stroke:none;width:28px;height:28px}
 .player .rep{justify-content:flex-end;font-size:.86rem;font-weight:600}.player .rep.set{color:var(--gold)}

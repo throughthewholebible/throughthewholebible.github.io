@@ -27,19 +27,19 @@ function parts(ref) {
 }
 export const canPlay = refs => refs.every(parts);
 
-export function play(refs, start = 0) {
+export function play(refs, start = 0, p = 0, ahead = 0) {
   queue = refs.map(ref => ({ ref, parts: parts(ref) }));
   bar.hidden = false; document.documentElement.classList.add('playing');
-  go(start);
+  go(start, p, ahead);
 }
-function go(i, p = 0) {
+function go(i, p = 0, ahead = 0) {
   at = i; part = p; finished = false;
-  if (!p) bar.querySelector('.line i').style.width = '0';
   const s = queue[at].parts[part];
-  wanted = s.from;
+  wanted = s.from + ahead;
   if (sound.src !== new URL(s.src, location).href) sound.src = s.src; else sound.currentTime = wanted;
   bar.querySelector('.wait').textContent = '';
   sound.play().catch(e => { if (e.name !== 'AbortError') draw(); });
+  if (!moving) place(wanted);
   draw();
   if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: dash(queue[at].ref), artist: 'Through The Whole Bible', album: 'King James Version', artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }] });
 }
@@ -52,6 +52,38 @@ function ended() {
   sound.pause(); wanted = queue[at].parts[part].from; part = 0; at = 0; finished = true; draw();
 }
 let finished = false;
+
+/* ---------- The line: tap it or drag it to another place in the reading ---------- */
+let moving = false;
+const long = x => x.to - x.from;
+const total = () => queue[at].parts.reduce((n, x) => n + long(x), 0);
+const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+function showPlace(done) {
+  const all = total(), line = bar.querySelector('.seek'), f = Math.max(0, Math.min(1, done / all));
+  line.style.setProperty('--at', f * 100 + '%');
+  line.setAttribute('aria-valuetext', clock(done) + ' of ' + clock(all));
+  bar.querySelector('.t0').textContent = clock(Math.max(0, done)); bar.querySelector('.t1').textContent = clock(all);
+  return f;
+}
+const place = t => { bar.querySelector('.seek').value = showPlace(queue[at].parts.slice(0, part).reduce((n, x) => n + long(x), 0) + t - queue[at].parts[part].from) * 1000; };
+function jump(seconds) {
+  const list = queue[at].parts;
+  let p = 0, left = Math.min(seconds, total() - 1);
+  while (p < list.length - 1 && left >= long(list[p])) left -= long(list[p++]);
+  go(at, p, Math.max(0, left));
+}
+
+/* ---------- Listening from a verse that the reader chose on the page ---------- */
+const onPage = () => document.querySelector('.kjv[data-refs]')?.dataset.refs.split('|') || [];
+export const canHear = () => { const refs = onPage(); return refs.length > 0 && canPlay(refs); };
+export function hear(key) {
+  const [b, c, v] = key.split('.').map(Number), refs = onPage();
+  const list = refs.map(parts), i = list.findIndex(l => l.some(holds)), p = list[i]?.findIndex(holds);
+  function holds(s) { const t = s.times[v - 1]; return s.book === b && s.c === c && t >= s.from - .01 && t < s.to; }
+  if (i < 0) return;
+  play(refs, i, p, list[i][p].times[v - 1] - list[i][p].from);
+}
+
 function toggle() {
   if (finished) { finished = false; return go(0); }
   sound.paused ? sound.play().catch(() => {}) : sound.pause();
@@ -80,7 +112,7 @@ function draw() {
 export function startPlayer() {
   document.querySelector('.tabs').insertAdjacentHTML('beforebegin', `<section class="player" aria-label="Player" hidden>
     <div class="ptop"><div><b class="title"></b><span class="wait" role="status"></span></div><button data-p="close" aria-label="Stop and close">${svg(ICON.close)}</button></div>
-    <div class="line" aria-hidden="true"><i></i></div>
+    <div class="seekrow"><span class="t0"></span><input class="seek" type="range" min="0" max="1000" value="0" aria-label="Place in the reading"><span class="t1"></span></div>
     <div class="pkeys"><button data-p="back" aria-label="Start again, or the reading before">${svg(ICON.back)}</button><button data-p="toggle" class="main"></button><button data-p="next" aria-label="Next reading">${svg(ICON.next)}</button><button data-p="repeat" class="rep">${svg(ICON.repeat)}<span></span></button></div></section>`);
   bar = document.querySelector('.player');
   const act = {
@@ -90,6 +122,9 @@ export function startPlayer() {
     repeat: () => { const m = Object.keys(REPEAT); setPref('repeat', m[(m.indexOf(getPref('repeat', 'off')) + 1) % m.length]); draw(); },
   };
   bar.addEventListener('click', e => act[e.target.closest('[data-p]')?.dataset.p]?.());
+  const line = bar.querySelector('.seek');
+  line.addEventListener('input', () => { moving = true; showPlace(line.value / 1000 * total()); });
+  line.addEventListener('change', () => { moving = false; jump(line.value / 1000 * total()); });
   sound.addEventListener('loadedmetadata', () => { sound.currentTime = wanted; });
   sound.addEventListener('play', draw); sound.addEventListener('pause', draw);
   sound.addEventListener('waiting', () => { bar.querySelector('.wait').textContent = 'Loading…'; });
@@ -98,13 +133,12 @@ export function startPlayer() {
   sound.addEventListener('ended', () => queue.length && !finished && ended());
   sound.addEventListener('timeupdate', () => {
     if (!queue.length || finished || sound.seeking) return;
-    const parts = queue[at].parts, s = parts[part], t = sound.currentTime;
+    const s = queue[at].parts[part], t = sound.currentTime;
     if (!sound.src.endsWith(s.src.split('/').pop())) return;
     if (t >= s.to) return ended();
     const v = s.times.findLastIndex((x, i) => i < s.times.length - 1 && x <= t + .15) + 1;
     mark(v ? `${s.book}.${s.c}.${v}` : '');
-    const all = parts.reduce((n, x) => n + x.to - x.from, 0), done = parts.slice(0, part).reduce((n, x) => n + x.to - x.from, 0) + t - s.from;
-    bar.querySelector('.line i').style.width = Math.max(0, Math.min(100, done / all * 100)) + '%';
+    if (!moving) place(t);
   });
   if ('mediaSession' in navigator) for (const [k, f] of [['play', toggle], ['pause', toggle], ['previoustrack', act.back], ['nexttrack', act.next]]) try { navigator.mediaSession.setActionHandler(k, f); } catch { /* not on this phone */ }
 }

@@ -107,7 +107,7 @@ function readPage(arg) {
   const text = loaded(books) ? refs.map(r => (one ? '' : `<h2 class="ref">${esc(dash(r))}</h2>`) + passage(r)).join('') : '<p class="wait">Opening the reading…</p>';
   return `<div class="band"><div class="in"><h1>${one ? esc(dash(one)) : longDate(date)}</h1><p>King James Version</p>
     <div class="steps"><a href="#day-${date}">Back to ${longDate(date)}</a>${one && i ? `<a href="#read-${date}-${i - 1}">Previous reading</a>` : ''}</div></div></div>
-  <div class="body">${one ? listen(refs) : `<a class="btn tick" href="#listen-${date}">${I.ear}Listen to them in KJV</a>`}${readingTools()}<article class="kjv">${text}</article>
+  <div class="body">${one ? listen(refs) : `<a class="btn tick" href="#listen-${date}">${I.ear}Listen to them in KJV</a>`}${readingTools()}<article class="kjv" data-refs="${esc(refs.join('|'))}">${text}</article>
     ${next ? `<a class="btn navy" href="#read-${date}-${i + 1}">Next: ${esc(dash(next))}</a>` : `<button class="btn tick ${done ? 'navy' : 'gold'}" data-tick="${date}" aria-pressed="${done}">${done ? I.tick + 'Read' : 'Mark this day as read'}</button>`}
     <p class="key">${out(gateway(refs.join('; '), getPref('version', 'KJV') === 'KJV' ? 'NKJV' : getPref('version', 'KJV')), 'Compare another version on Bible Gateway')} (needs internet)</p></div>`;
 }
@@ -121,7 +121,7 @@ function chapterPage(arg) {
   if (!loaded([b - 1])) { waitFor([b - 1], 'kjv-' + arg); return band(`${bookName(b)} ${c}`, 'King James Version') + '<p class="wait">Opening the chapter…</p>'; }
   const ref = chapterRef(b, c);
   if (!ref) return morePage();
-  return band(ref, 'King James Version', `<div class="steps"><a href="#marks">My highlights and notes</a></div>`) + `<div class="body">${listen([ref])}${readingTools()}<article class="kjv">${passage(ref)}</article>
+  return band(ref, 'King James Version', `<div class="steps"><a href="#marks">My highlights and notes</a></div>`) + `<div class="body">${listen([ref])}${readingTools()}<article class="kjv" data-refs="${esc(ref)}">${passage(ref)}</article>
     <div class="stack duo">${c > 1 ? `<a class="btn" href="#kjv-${b}-${c - 1}">Chapter ${c - 1}</a>` : '<span></span>'}${chapterRef(b, c + 1) ? `<a class="btn" href="#kjv-${b}-${c + 1}">Chapter ${c + 1}</a>` : ''}</div></div>`;
 }
 
