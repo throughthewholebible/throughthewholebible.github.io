@@ -8,6 +8,7 @@ import { copy, share, applyType, typeControls, paint, clear, start, markBooks, m
 
 // Bible Gateway's short name for each version, and the name shown on its button.
 const VERSIONS = { KJV: 'KJV', NKJV: 'NKJV', NASB: 'NASB', NIV: 'NIV', NLT: 'NLT', AMP: 'AMP', MSG: 'MSG', GNT: 'GNB' };
+const FULL = { KJV: 'King James Version', NKJV: 'New King James Version', NASB: 'New American Standard Bible', NIV: 'New International Version', NLT: 'New Living Translation', AMP: 'Amplified Bible', MSG: 'The Message', GNT: 'Good News Bible' };
 const main = document.getElementById('main');
 const I = {
   out: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>',
@@ -16,14 +17,17 @@ const I = {
   to: '<svg class="ico" viewBox="0 0 24 24" role="img" aria-label="is answered in"><path d="M4 12h16M14 6l6 6-6 6"/></svg>',
   ear: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg>',
   go: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
+  back: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
+  down: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
+  close: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  phones: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z"/></svg>',
+  share: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 12v8h14v-8"/></svg>',
 };
 let plans = [], site = {}, byDate = new Map(), installEvent = null, shownDay = null, atVerse = null;
 
 const today = () => iso(new Date());
 const out = (href, text, cls = '') => `<a href="${esc(href)}" target="_blank" rel="noopener"${cls && ` class="${cls}"`}>${text}</a>`;
 const colour = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#7F9FFF';
-/** A picture at the foot of the blue heading. It is only for looks, so it has no words for screen readers. */
-const scene = name => `<img class="scene" src="img/${name}.webp" alt="">`;
 const band = (title, text = '', extra = '') => `<div class="band"><div class="in"><h1>${title}</h1>${text && `<p>${text}</p>`}${extra}</div></div>`;
 const currentPlan = () => plans.find(p => p.end >= today()) || plans.at(-1);
 const planFor = id => plans.find(p => p.id === id) || currentPlan();
@@ -47,34 +51,48 @@ function dayPage(date, isToday) {
   if (!d) return noDay(date);
   const v = getPref('version', 'KJV'), all = [...d.ot, ...d.nt, ...d.psalm, ...d.proverbs], done = isDone(date);
   const step = n => { const x = parse(date); x.setDate(x.getDate() + n); return iso(x); };
-  const prev = step(-1), next = step(1);
   const inside = v === 'KJV';
   const open = (r, i) => inside ? `<a href="#read-${date}-${i}"><span>${esc(dash(r))}</span>${I.go}</a>`
     : `<a href="${esc(gateway(r, v))}" target="_blank" rel="noopener" data-read="${date}-${i}"><span>${esc(dash(r))}</span>${I.out}</a>`;
   const row = (label, refs, theme) => `<li><span class="lab">${label}</span>${refs.map(r => open(r, all.indexOf(r))).join('')}${theme ? `<p class="theme">${esc(theme)}</p>` : ''}</li>`;
   const asked = plans.flatMap(p => p.questions || []).filter(q => q.days.includes(date));
-  return `<div class="band" style="--c:${d.colour}"><div class="in">
-    <div class="dayhead"><div><p class="week">${isToday ? 'Today, ' : ''}${WEEK[parse(date).getDay()]}</p><h1>${longDate(date)}</h1>
-      <p class="name"><i class="dot"></i><span>${esc(d.special || d.season)}</span></p></div>
-      <a class="mini" href="#progress" aria-label="My progress: ${doneIn(d.plan)} of ${d.plan.days.length} days read">${wheel(d.plan, { small: true, now: date })}</a></div>
-    <div class="steps">${byDate.has(prev) ? `<a href="#day-${prev}">Previous day</a>` : '<span></span>'}${isToday ? '' : '<a class="now" href="#today">Go to today</a>'}${byDate.has(next) ? `<a href="#day-${next}">Next day</a>` : '<span></span>'}</div>
-  </div></div>
-  <div class="body">
-    <section class="card${d.special ? ' special' : ''}" style="--c:${d.colour}" aria-label="Readings">
-      <fieldset class="vers"><legend>Tap a reading to open it in</legend><div class="seg many">${Object.entries(VERSIONS).map(([x, name]) => `<label><input type="radio" name="version" value="${x}"${x === v ? ' checked' : ''}>${name}</label>`).join('')}</div><p class="vnote">${inside ? 'KJV is inside the app and opens without internet. The other versions need internet.' : `${VERSIONS[v]} opens on Bible Gateway and needs internet. KJV is inside the app and needs none.`}</p></fieldset>
+  // The week of this day, Monday to Sunday, with a way to the week before and the week after.
+  const monday = -((parse(date).getDay() + 6) % 7);
+  const week = [0, 1, 2, 3, 4, 5, 6].map(n => { const x = step(monday + n), has = byDate.has(x), read = isDone(x); return `<a${has ? ` href="#day-${x}"` : ''} aria-label="${WEEK[parse(x).getDay()]} ${longDate(x)}${read ? ', read' : ''}"${x === date ? ' aria-current="date"' : ''} class="${x === today() ? 'now' : ''}${read ? ' did' : ''}"><small>${WEEK[parse(x).getDay()][0]}</small>${+x.slice(8)}</a>`; }).join('');
+  const near = (n, label, icon) => { const x = [n, ...[1, 2, 3, 4, 5, 6].map(k => n - Math.sign(n) * k)].map(step).find(y => byDate.has(y)); return x && Math.sign(n) * (parse(x) - parse(step(n > 0 ? monday + 6 : monday))) > 0 ? `<a class="wk" href="#day-${x}" aria-label="${label}">${icon}</a>` : '<span class="wk"></span>'; };
+  return `<nav class="week" aria-label="Days">${near(-7, 'The week before', I.back)}${week}${near(7, 'The week after', I.go)}</nav>
+  <div class="body day" style="--c:${d.colour}">
+    <div class="dayhead"><div><p class="soft">${isToday ? 'Today, ' : ''}${WEEK[parse(date).getDay()]}</p><h1>${longDate(date)}</h1></div>${versionButton()}
+      <p class="name"><i class="dot"></i><span>${esc(d.special || d.season)}</span>${isToday ? '' : '<a href="#today">Go to today</a>'}</p></div>
+    <section class="card" aria-label="Readings">
       <ul class="read">${row('Old Testament', d.ot)}${row('New Testament', d.nt)}${row('Psalm', d.psalm)}${row('Proverbs', d.proverbs, d.theme)}</ul>
-      ${inside ? `<a class="btn" href="#read-${date}-all">Read all of them in KJV</a>` : `<a class="btn" href="${esc(gateway(all.join('; '), v))}" target="_blank" rel="noopener" data-read="${date}-all">Read all of them in ${VERSIONS[v]}</a>`}
-      <a class="btn tick" href="#listen-${date}">${I.ear}Listen to them in KJV</a>
-      <button class="btn tick ${done ? 'navy' : 'gold'}" data-tick="${date}" aria-pressed="${done}">${done ? I.tick + 'Read' : 'Mark this day as read'}</button>
+      ${inside ? `<a class="btn main" href="#read-${date}-all">Read them all in KJV</a>` : `<a class="btn main" href="${esc(gateway(all.join('; '), v))}" target="_blank" rel="noopener" data-read="${date}-all">Read them all in ${VERSIONS[v]}</a><p class="vnote">${VERSIONS[v]} opens on Bible Gateway and needs internet. KJV is inside the app and needs none.</p>`}
+      <div class="quick">${canPlay(all) ? `<button data-play="${esc(all.join('|'))}">${I.phones}Listen to all</button>` : `<a href="#listen-${date}">${I.phones}Listen</a>`}<button data-tick="${date}" aria-pressed="${done}">${I.tick}${done ? 'Read' : 'Mark as read'}</button><button data-day="${date}">${I.share}Share</button></div>
+      ${canPlay(all) ? `<p class="key mid"><a href="#listen-${date}">Listen to one reading, or the dramatized Bible</a></p>` : ''}
     </section>
-    ${shareDay(d)}
     ${d.focus ? `<p class="note">${esc(d.focus)}</p>` : ''}
     ${onPhone() ? '' : `<a class="getapp" href="#install"><b>Put this app on your phone</b><span>Free. Opens without internet.</span>${I.go}</a>`}
     <section class="sec"><h2>Old Testament meets New</h2><p class="key">Where Old Testament prophecies are fulfilled in the New, and where the New Testament quotes or explains the Old.</p><ul class="meets">${d.links.map(meets).join('')}</ul>
       <details><summary>What the signs mean</summary><p class="key">${signs()}</p></details></section>
     ${asked.length ? `<section class="sec"><h2>You may ask</h2><div>${asked.map(question).join('')}</div></section>` : ''}
+    ${studyCard()}
     ${blogCard(date)}
   </div>`;
+}
+
+/* ---------- Choosing a Bible version ---------- */
+
+const versionButton = (refs = '') => `<button class="ver" data-versions="${esc(refs)}" aria-haspopup="dialog" aria-label="Bible version: ${refs ? 'KJV' : VERSIONS[getPref('version', 'KJV')]}. Change">${refs ? 'KJV' : VERSIONS[getPref('version', 'KJV')]}${I.down}</button>`;
+/** On a day: choose the version in which the readings open. While reading: open this passage in another version. */
+function openVersions(refs) {
+  const now = refs ? 'KJV' : getPref('version', 'KJV'), box = document.getElementById('versions');
+  const row = (v, tag, end) => `<${tag}><b>${VERSIONS[v]}</b><span>${FULL[v]}${v === 'KJV' ? '<small>On your phone. No internet needed.</small>' : ''}</span>${v === now ? I.tick : refs ? I.out : ''}</${end}>`;
+  box.innerHTML = `<form method="dialog"><div class="barhead"><h2>${refs ? 'Open this in another version' : 'Bible version'}</h2><button value="" aria-label="Close">${I.close}</button></div>
+    <div class="vlist">${Object.keys(VERSIONS).map(v => refs && v !== 'KJV' ? row(v, `a href="${esc(gateway(refs, v))}" target="_blank" rel="noopener"`, 'a') : row(v, `button value="${v}"${v === now ? ' aria-current="true"' : ''}`, 'button')).join('')}</div>
+    <p class="vnote">The other versions open on Bible Gateway and need internet.</p></form>`;
+  box.returnValue = '';
+  box.onclose = () => { if (!refs && box.returnValue) { setPref('version', box.returnValue); redraw('.ver'); } };
+  box.showModal();
 }
 
 /** A button that plays a reading inside the app or, where we have no timed recording yet, buttons to Bible Gateway. */
@@ -90,7 +108,7 @@ function listenPage(date) {
   const row = (label, refs) => `<li><span class="lab">${label}</span>${own ? refs.map(r => listen([r])).join('') : `<h2>${esc(dash(refs.join('; ')))}</h2>${chapters(refs)}`}</li>`;
   const row2 = refs => refs.map(r => `<li><h3>${esc(dash(r))}</h3>${chapters([r])}</li>`).join('');
   if (own) return band('Listen', longDate(date) + '. King James Version.', `<div class="steps"><a href="#day-${date}">Back to ${longDate(date)}</a></div>`) + `<div class="body">
-    <button class="btn gold tick" data-play="${esc(all.join('|'))}">${I.ear}Listen to all of them</button>
+    <button class="btn main" data-play="${esc(all.join('|'))}">${I.ear}Listen to all of them</button>
     <ul class="hear">${row('Old Testament', d.ot)}${row('New Testament', d.nt)}${row('Psalm', d.psalm)}${row('Proverbs', d.proverbs)}</ul>
     <p class="key">Only the verses of the reading are played. Read by Dan Wagner for Audio Scriptures International. Listening needs internet.</p>
     <details><summary>Dramatized, whole chapters</summary><p class="key">These open on Bible Gateway and start at verse 1.</p><ul class="hear">${row2(all)}</ul></details></div>`;
@@ -118,16 +136,23 @@ function readPage(arg) {
   if (!loaded(books)) waitFor(books, 'read-' + arg);
   cameFrom = { hash: 'read-' + arg, name: one ? dash(one) : longDate(date), books: books.map(b => b + 1) };
   const text = loaded(books) ? refs.map(r => (one ? '' : `<h2 class="ref">${esc(dash(r))}</h2>`) + passage(r) + (one ? '' : onward(r, false))).join('') : '<p class="wait">Opening the reading…</p>';
-  return `<div class="band"><div class="in"><h1>${one ? esc(dash(one)) : longDate(date)}</h1><p>King James Version</p>
-    <div class="steps"><a href="#day-${date}">Back to ${longDate(date)}</a>${one && i ? `<a href="#read-${date}-${i - 1}">Previous reading</a>` : ''}</div></div></div>
-  <div class="body">${one ? listen(refs) : `<a class="btn tick" href="#listen-${date}">${I.ear}Listen to them in KJV</a>`}${readingTools()}<article class="kjv" data-refs="${esc(refs.join('|'))}">${text}</article>
+  const brief = r => dash(r.replace(/:.*$/, ''));
+  const link = (n, text, cls, icon) => `<a class="${cls}" href="#read-${date}-${n}">${icon === 'back' ? I.back : ''}<span>${text}</span>${icon === 'go' ? I.go : ''}</a>`;
+  return readBar(`day-${date}`, date === today() ? 'Today' : longDate(date), refs, `listen-${date}`) + `<div class="body reader">
+    <div><p class="soft">${one ? `Reading ${i + 1} of ${all.length}` : longDate(date)}</p><h1>${one ? esc(dash(one)) : 'All the readings'}</h1></div>
+    <article class="kjv" data-refs="${esc(refs.join('|'))}">${text}</article>
+    <p class="key">Tap a verse to highlight it, write a note, copy it or share it.</p>
     ${one && loaded(books) ? onward(one) : ''}
-    ${next ? `<a class="btn navy" href="#read-${date}-${i + 1}">Next: ${esc(dash(next))}</a>` : `<button class="btn tick ${done ? 'navy' : 'gold'}" data-tick="${date}" aria-pressed="${done}">${done ? I.tick + 'Read' : 'Mark this day as read'}</button>`}
-    ${shareDay(d)}
-    <p class="key">${out(gateway(refs.join('; '), getPref('version', 'KJV') === 'KJV' ? 'NKJV' : getPref('version', 'KJV')), 'Compare another version on Bible Gateway')} (needs internet)</p></div>`;
+    ${next ? '' : `<button class="btn main" data-tick="${date}" aria-pressed="${done}">${done ? I.tick + 'Read' : 'Mark this day as read'}</button>`}
+    ${shareDay(d)}</div>
+  ${one ? `<nav class="nextbar" aria-label="Readings">${i ? link(i - 1, esc(brief(all[i - 1])), 'was', 'back') : '<span></span>'}${next ? link(i + 1, 'Next: ' + esc(brief(next)), 'then', 'go') : `<a class="then" href="#day-${date}"><span>Back to the day</span>${I.go}</a>`}</nav>` : ''}`;
 }
 
-const readingTools = () => `<details class="aa"><summary>Text size, font and background</summary>${typeControls()}</details><p class="key">Tap a verse to highlight it, write a note, copy it or share it.</p>`;
+/** The bar above Scripture: the way back, the version, how the text looks, and listening. */
+function readBar(back, name, refs, others) {
+  const first = refs.flatMap(audio)[0];
+  return `<header class="rt"><a class="bk" href="#${back}">${I.back}<span>${esc(name)}</span></a>${versionButton(refs.join('; '))}<details class="aa"><summary aria-label="Text size, font and colours">Aa</summary><div class="pop">${typeControls()}</div></details>${canPlay(refs) ? `<button class="hp" data-play="${esc(refs.join('|'))}" aria-label="Listen">${I.phones}</button>` : others ? `<a class="hp" href="#${others}" aria-label="Listen">${I.phones}</a>` : first ? out(first.href, I.phones, 'hp" aria-label="Listen on Bible Gateway') : ''}</header>`;
+}
 
 /** One whole chapter in the KJV. arg: book-chapter, or book-chapter-verse to open at a verse. */
 function chapterPage(arg) {
@@ -136,14 +161,16 @@ function chapterPage(arg) {
   if (!loaded([b - 1])) { waitFor([b - 1], 'kjv-' + arg); return band(`${bookName(b)} ${c}`, 'King James Version') + '<p class="wait">Opening the chapter…</p>'; }
   const ref = chapterRef(b, c);
   if (!ref) return morePage();
-  return band(ref, 'King James Version', `<div class="steps">${cameFrom?.books.includes(b) ? `<a href="#${cameFrom.hash}">Back to ${esc(cameFrom.name)}</a>` : ''}<a href="#marks">My highlights and notes</a></div>`) + `<div class="body">${listen([ref])}${readingTools()}<article class="kjv" data-refs="${esc(ref)}">${passage(ref)}</article>
-    <div class="stack duo">${c > 1 ? `<a class="btn" href="#kjv-${b}-${c - 1}">Chapter ${c - 1}</a>` : '<span></span>'}${chapterRef(b, c + 1) ? `<a class="btn" href="#kjv-${b}-${c + 1}">Chapter ${c + 1}</a>` : ''}</div></div>`;
+  const came = cameFrom?.books.includes(b);
+  return readBar(came ? cameFrom.hash : 'marks', came ? cameFrom.name : 'My notes', [ref], '') + `<div class="body reader"><div><p class="soft">King James Version</p><h1>${esc(ref)}</h1></div>
+    <article class="kjv" data-refs="${esc(ref)}">${passage(ref)}</article><p class="key">Tap a verse to highlight it, write a note, copy it or share it.</p></div>
+    <nav class="nextbar" aria-label="Chapters">${c > 1 ? `<a class="was" href="#kjv-${b}-${c - 1}">${I.back}<span>Chapter ${c - 1}</span></a>` : '<span></span>'}${chapterRef(b, c + 1) ? `<a class="then" href="#kjv-${b}-${c + 1}"><span>Chapter ${c + 1}</span>${I.go}</a>` : ''}</nav>`;
 }
 
 function marksPage() {
   const books = markBooks();
   const head = text => band('My highlights and notes', text);
-  if (!books.length) return head('') + '<div class="body"><p>You have none yet. Open a reading in KJV and tap a verse. You can then highlight it or write a note.</p><a class="btn gold" href="#today">Open today’s readings</a></div>';
+  if (!books.length) return head('') + '<div class="body"><p>You have none yet. Open a reading in KJV and tap a verse. You can then highlight it or write a note.</p><a class="btn main" href="#today">Open today’s readings</a></div>';
   if (!loaded(books)) { waitFor(books, 'marks'); return head('') + '<p class="wait">Opening your notes…</p>'; }
   return head('In the order of the Bible. Tap a reference to open its chapter.') + `<div class="body"><ul class="marks">${markList()}</ul>
     <div class="stack duo"><button class="btn" data-all="copy">Copy all</button><button class="btn" data-all="share">Share all</button></div>
@@ -161,7 +188,7 @@ function noDay(date) {
   const last = plans.at(-1), first = plans[0];
   const text = date > last.end ? `The ${esc(last.short)} plan is finished, and the next one is not in the app yet. Join us on WhatsApp or Telegram for news of it.`
     : `There is no reading for this date. The plan begins on ${longDate(first.start)} ${first.start.slice(0, 4)}.`;
-  return band(longDate(date) + ' ' + date.slice(0, 4), text) + `<div class="body"><a class="btn gold" href="#plan">Open the plan</a>${groupLinks()}</div>`;
+  return band(longDate(date) + ' ' + date.slice(0, 4), text) + `<div class="body"><a class="btn main" href="#plan">Open the plan</a>${groupLinks()}</div>`;
 }
 
 const meets = l => `<li><div class="pair">${l.kind === 'star' ? I.star : ''}${l.kind === 'compare' ? 'Compare ' : ''}<b>${esc(l.old)}</b>${l.kind === 'compare' ? 'with' : I.to}<b>${esc(l.new)}</b></div><p>${esc(l.note)}</p></li>`;
@@ -174,8 +201,8 @@ const dayLines = d => {
 const shareText = d => `*Through The Whole Bible* ${d.plan.hashtag}\nDaily reading: ${dayLines(d)}`
     + (postOut(d.date) ? `Read it here:\n${postUrl(d.date)}\n\n` : '') + 'Our free app:\nhttps://throughthewholebible.github.io';
 /** WhatsApp shows the picture of the first link above the words: the day's blog post, or else the app itself. */
-const shareDay = d => out('https://wa.me/?text=' + encodeURIComponent(shareText(d)), 'Share these readings on WhatsApp', 'btn');
-const groupLinks = () => `<div class="stack two">${out(site.whatsappGroup, 'Join our WhatsApp group', 'btn navy')}${out(site.telegram, 'Join us on Telegram', 'btn')}</div>`;
+const shareDay = d => `<button class="btn" data-day="${d.date}">${I.share}Share these readings</button>`;
+const groupLinks = () => `<div class="stack two">${out(site.whatsappGroup, 'Join our WhatsApp group', 'btn main')}${out(site.telegram, 'Join us on Telegram', 'btn')}</div>`;
 
 function planPicker(plan, route) {
   return plans.length < 2 ? '' : `<nav class="pick" aria-label="Choose a plan">${plans.map(p => `<a href="#${route}-${p.id}"${p === plan ? ' aria-current="true"' : ''}>${esc(p.short)}</a>`).join('')}</nav>`;
@@ -190,14 +217,14 @@ function planPage(arg) {
   const m = month || months.find(x => now.startsWith(x)) || months[0];
   let last = null;
   const rows = plan.days.filter(d => d.date.startsWith(m)).map(d => {
-    const head = d.block !== last ? `<li class="block"><h2>${esc(last = d.block)}</h2></li>` : '';
+    const head = d.block !== last ? `<li class="block" style="--c:${d.colour}"><h2><i class="dot"></i>${esc(last = d.block)}</h2></li>` : '';
     return head + `<li class="${d.special ? 'special' : ''}${d.date === now ? ' now' : ''}" style="--c:${d.colour}">
       <button class="box" data-tick="${d.date}" aria-pressed="${isDone(d.date)}" aria-label="${longDate(d.date)} read"><i>${I.tick}</i></button>
-      <a href="#day-${d.date}"><h3>${+d.date.slice(8)} <small>${WEEK[parse(d.date).getDay()]}${d.date === now ? ', today' : ''}</small></h3>${d.special ? `<p class="sn">${esc(d.special)}</p>` : ''}
-      <p>${esc(dash(d.ot.join('; ')))}<br>${esc(dash(d.nt.join('; ')))}<br>${esc(shortRefs(d))}</p></a></li>`;
+      <a href="#day-${d.date}"><h3>${+d.date.slice(8)}<small>${WEEK[parse(d.date).getDay()].slice(0, 3)}</small></h3><div>${d.date === now ? '<p class="sn">Today</p>' : ''}${d.special ? `<p class="sn">${esc(d.special)}</p>` : ''}
+      <p class="ot">${esc(dash(d.ot.join('; ')))}</p><p>${esc(dash(d.nt.join('; ')))} · ${esc(shortRefs(d))}</p></div></a></li>`;
   }).join('');
   const picker = months.length > 1 ? `<nav class="pick months" aria-label="Choose a month">${months.map(x => `<a href="#plan-${x}"${x === m ? ' aria-current="true"' : ''} aria-label="${MONTHS[+x.slice(5) - 1]}">${MONTHS[+x.slice(5) - 1].slice(0, 3)}</a>`).join('')}</nav>` : '';
-  return band(`${MONTHS[+m.slice(5) - 1]} ${m.slice(0, 4)}`, 'Tap a day to open it. Tap the box when you have read it.', planPicker(plan, 'plan') + picker)
+  return band(`${MONTHS[+m.slice(5) - 1]} ${m.slice(0, 4)}`, 'Tap a day to open it. Tap the circle when you have read it.', planPicker(plan, 'plan') + picker)
     + `<div class="body"><ul class="days">${rows}</ul></div>`;
 }
 
@@ -206,9 +233,8 @@ function progressPage(arg) {
   const months = [...new Set(plan.days.map(d => d.date.slice(0, 7)))];
   const missed = plan.days.filter(d => d.date < now && !isDone(d.date));
   const text = n === 0 ? 'Each day you mark as read lights one ray.' : n === total ? 'You have read every day of this plan.' : `${total - n} ${total - n === 1 ? 'day' : 'days'} to go.`;
-  return `<div class="band"><div class="in"><h1>My progress</h1>${planPicker(plan, 'progress')}
-    <div class="hero" style="margin-top:24px">${wheel(plan, { now })}<div><p class="count">${n} of ${total} days read</p><p>${text}</p></div></div></div></div>
-  <div class="body">
+  return band('My progress', '', planPicker(plan, 'progress')) + `<div class="body">
+    <div class="hero">${wheel(plan, { now })}<p class="soft">${text}</p></div>
     <section class="sec"><h2>${months.length > 1 ? 'Month by month' : 'This plan'}</h2><ul class="bars">${months.map(m => { const ds = plan.days.filter(d => d.date.startsWith(m)), k = ds.filter(d => isDone(d.date)).length; return `<li><a href="#plan-${m}"><span>${MONTHS[+m.slice(5) - 1]}</span><span class="bar"><i style="width:${100 * k / ds.length}%"></i></span><span>${k} of ${ds.length}</span></a></li>`; }).join('')}</ul></section>
     ${missed.length ? `<section class="sec"><h2>Days you can return to</h2><p>Read today’s portion and carry on. ${missed.length === 1 ? 'This one' : `These ${missed.length}`} can wait until you have time.</p><div class="links">${missed.slice(-6).map(d => `<a href="#day-${d.date}">${longDate(d.date)}</a>`).join('')}</div></section>` : ''}
     <p class="key">Your progress is kept on this phone only. Clearing the browser’s data removes it.</p>
@@ -218,7 +244,7 @@ function progressPage(arg) {
 function seasonsPage() {
   const p = planWith('seasons'), y = p.start.slice(0, 4);
   return band(`The seasons of ${y}`, 'Hebrew feasts begin at sunset on the evening before the date shown, except Hanukkah, where the evening itself is given.')
-    + `<div class="body">${p.seasons.map(s => `<section class="season" style="--c:${colour(s.colour)}"><h2>${esc(s.name)}</h2><p class="when">${esc(s.when)}</p>
+    + `<div class="body">${p.seasons.map(s => `<section class="season" style="--c:${colour(s.colour)}"><h2><i class="dot"></i>${esc(s.name)}</h2><p class="when">${esc(s.when)}</p>
       <dl><div><dt>Scriptures</dt><dd>${esc(s.read)}</dd></div><div><dt>Points to</dt><dd>${esc(s.to)}</dd></div></dl>
       <div class="links" style="padding:8px 0 0"><a href="#day-${s.from}">Study begins ${longDate(s.from)}${s.fromNote ? `, ${esc(s.fromNote)}` : ''}</a>${s.day !== s.from ? `<a href="#day-${s.day}">Open ${longDate(s.day)}</a>` : ''}</div></section>`).join('')}
       <p class="key">The plan reads about the feasts. It does not ask anyone to keep them (Colossians 2:16–17).</p></div>`;
@@ -231,18 +257,18 @@ function questionsPage() {
       <p>For any other question, <a href="#contact">write to us</a>.</p></div>`;
 }
 
-const howPage = () => band('How the plan works', '', scene('road')) + `<div class="body">${site.how.map(([h, t]) => `<section class="prose"><h2>${esc(h)}</h2><p>${esc(t)}</p></section>`).join('')}<section class="prose"><h2>Old Testament meets New</h2><p>The Old Testament and the New tell one story. Each day shows where a passage in the Old Testament is answered in the New. Some are prophecies fulfilled: Micah 5:2 said that the ruler would come from Bethlehem, and Jesus was born there (Matthew 2:1–6). Others are passages that the New Testament quotes or explains.</p><p>${signs()}</p></section></div>`;
+const howPage = () => band('How the plan works', '') + `<div class="body">${site.how.map(([h, t]) => `<section class="prose"><h2>${esc(h)}</h2><p>${esc(t)}</p></section>`).join('')}<section class="prose"><h2>Old Testament meets New</h2><p>The Old Testament and the New tell one story. Each day shows where a passage in the Old Testament is answered in the New. Some are prophecies fulfilled: Micah 5:2 said that the ruler would come from Bethlehem, and Jesus was born there (Matthew 2:1–6). Others are passages that the New Testament quotes or explains.</p><p>${signs()}</p></section></div>`;
 
 const copyrightPage = () => band('Copyright and sharing', esc(site.copyright.owner)) + `<div class="body"><div class="prose"><p class="quote">“Freely ye have received, freely give.” Matthew 10:8</p>${site.copyright.paragraphs.map(p => `<p>${esc(p)}</p>`).join('')}
   <p>Scripture quotations are from the King James Version. Cross-references checked against ${out('https://www.openbible.info/', 'OpenBible.info')} (${out('https://creativecommons.org/licenses/by/4.0/', 'CC BY')}).</p>
   <p>The King James Version inside the app is in the public domain, except in the United Kingdom, where the Crown holds rights in it. Words in <i>italics</i> were added by its translators to complete the sense. The text is from eBible.org, compared with other copies.</p><p>The other versions open on Bible Gateway. Each one belongs to its own publisher.</p></div><a class="btn" href="#contact">Write to us</a></div>`;
 
-const contactPage = () => band('Contact', 'Your questions and corrections are welcome.', scene('hills')) + `<div class="body">
+const contactPage = () => band('Contact', 'Your questions and corrections are welcome.') + `<div class="body">
   <section class="sec"><h2>Write to us</h2><ul class="list">${[site.email, site.email2].filter(Boolean).map(m => `<li><a href="mailto:${esc(m)}"><span>Email<br><span class="key">${esc(m)}</span></span>${I.go}</a></li>`).join('')}</ul></section>
   <section class="sec"><h2>Read with us</h2><p>Join us on WhatsApp or Telegram to follow the daily readings with others.</p>${groupLinks()}</section>
   <p class="key">${esc(site.place)}</p></div>`;
 
-const aboutPage = () => band('About', esc(site.tagline), scene('open-bible')) + `<div class="body"><div class="prose">${site.about.map(p => `<p>${esc(p)}</p>`).join('')}</div><a class="btn" href="#contact">Contact us</a></div>`;
+const aboutPage = () => band('About', esc(site.tagline)) + `<div class="body"><div class="prose">${site.about.map(p => `<p>${esc(p)}</p>`).join('')}</div><a class="btn" href="#contact">Contact us</a></div>`;
 
 const privacyPage = () => band('Privacy') + `<div class="body"><div class="prose">
   <p>This app does not ask for your name, and it does not collect or send any information about you. It has no accounts, no advertisements and no tracking.</p>
@@ -266,10 +292,12 @@ function installPage() {
     ['Make it your own', 'Highlight verses in four colours, write notes, and choose the size and type of the letters.'],
     ['Compare and share', 'See a verse in seven other versions, or share it with its reference.'],
     ['Free and small', 'About 5 MB with the whole KJV. No payment, no account and no advertisements.']];
-  return band('Your daily Bible in one app', onPhone() ? 'It is already on this phone.' : 'Free, small and easy to install.', scene('open-bible'))
-    + `<div class="body">${onPhone() ? '<a class="btn gold" href="#today">Open today’s readings</a>' : installEvent ? '<button class="btn gold" data-install>Install the app</button>' : `<section class="sec">${steps()}</section>`}
+  const shot = (n, alt) => `<img src="img/look-${n}.webp" width="390" height="640" alt="${alt}">`;
+  return `<div class="body install"><div><h1>Your daily Bible, on your phone</h1><p class="lead">${onPhone() ? 'It is already on this phone.' : 'The whole KJV opens without internet.'}</p><p class="soft">Free. No account needed.</p></div>
+    <div class="stack">${onPhone() ? '<a class="btn main" href="#today">Open today’s readings</a>' : installEvent ? '<button class="btn main" data-install>Install the app</button><a class="btn" href="#today">Look inside first</a>' : '<a class="btn main" href="#today">Look inside first</a><button class="btn" data-scroll="steps">How to install</button>'}</div>
+    <div class="shots">${shot('today', 'The day’s readings in the app')}${shot('read', 'Psalm 103 in the app, in dark colours')}</div>
     <ul class="good">${good.map(([h, t]) => `<li><h3>${h}</h3><p>${t}</p></li>`).join('')}</ul>
-    ${onPhone() ? '' : '<a class="btn" href="#today">Look inside first</a>'}</div>`;
+    ${onPhone() ? '' : `<section class="sec" id="steps">${steps()}</section>`}</div>`;
 }
 
 /** Inviting a friend: the words are in content/site.json, and the blog's Share page uses the same ones. */
@@ -277,13 +305,25 @@ const inviteText = () => {
   const [ask, ...links] = site.invite, d = byDate.get(today());
   return `${ask}\n\n${d ? 'Today’s readings: ' + dayLines(d) : ''}${links.join('\n\n')}`;
 };
-const sharePage = () => band('Share with a friend', 'Do you know someone who would love to read the Bible? Invite them to read with you.') + `<div class="body">
-  <button class="btn gold" data-invite="share">Share now</button>
+const sharePage = () => band('Share with a friend', 'Do you know someone who would love to read through the Bible? Invite them to read with you.') + `<div class="body">
+  <button class="btn main" data-invite="share">Share now</button>
   <div class="plays">${out('https://wa.me/?text=' + encodeURIComponent(inviteText()), 'WhatsApp', 'btn')}<button class="btn" data-invite="copy">Copy the message</button></div>
   <section class="sec"><h2>This is what they will receive</h2><div class="invite">${inviteText().split('\n\n').map(x => `<p>${esc(x).replace(/\n/g, '<br>').replace(/https:[^<\s]+/g, u => `<b>${u}</b>`)}</p>`).join('')}</div></section>
   <p class="key">You choose who receives it, and you can change the words before you send it. The app does not see your contacts.</p>
   <p class="quote">“Freely ye have received, freely give.” Matthew 10:8</p></div>`;
 
+/** The newest Bible Study. Its words are in content/site.json; when there is internet, the blog tells us if there is a newer one. */
+const studyCard = () => site.study ? `<a class="study" href="${esc(site.study.url)}" target="_blank" rel="noopener"><img src="img/study.webp" width="84" height="84" alt=""><span><small>Bible Study</small><b>${esc(site.study.title)}</b><em>Read it on our blog</em></span>${I.out}</a>` : '';
+async function newestStudy() {
+  try {
+    const r = await fetch('https://public-api.wordpress.com/wp/v2/sites/throughthewholebible.wordpress.com/posts?categories=25826&per_page=1&_fields=title,link');
+    const [p] = r.ok ? await r.json() : [];
+    if (!p || !p.link.startsWith(site.website) || p.link === site.study.url) return;
+    const box = document.createElement('textarea'); box.innerHTML = p.title.rendered;
+    site.study = { title: box.value, url: p.link };
+    document.querySelector('.study')?.replaceWith(document.createRange().createContextualFragment(studyCard()));
+  } catch { /* no internet: the study in site.json stays */ }
+}
 /** The way from the app to the blog: that day's post if it is out, otherwise the blog itself. */
 const postOut = date => {
   const now = new Date();
@@ -294,7 +334,7 @@ function blogCard(date) {
   const post = postOut(date), url = post ? postUrl(date) + '#respond' : site.website + 'blog/';
   return `<section class="blog"><h2>${post ? 'What did you learn from this?' : 'Go deeper on our blog'}</h2>
     <p>${post ? 'Write it on our blog, where others who are reading the same passages can see it and answer.' : 'Read our Bible studies, and share what you are learning.'}</p>
-    ${out(url, post ? 'Join the discussion' : 'Open the blog', 'btn gold')}
+    ${out(url, post ? 'Join the discussion' : 'Open the blog', 'btn')}
     <p class="key">Choose the name that people will see. Your email address is never shown. Please do not write phone numbers in a comment.</p></section>`;
 }
 
@@ -303,12 +343,12 @@ function morePage() {
   const standalone = onPhone();
   const links = [['marks', 'My highlights and notes'], ['questions', 'Questions'], ['how', 'How the plan works'], ['copyright', 'Copyright and sharing'], ['contact', 'Contact'], ['about', 'About'], ['privacy', 'Privacy']];
   return band('More') + `<div class="body">
-    <a class="btn gold" href="#share">Share with a friend</a>
+    <a class="btn main" href="#share">Share with a friend</a>
     <ul class="list">${links.map(([h, t]) => `<li><a href="#${h}">${t}${I.go}</a></li>`).join('')}<li>${out(site.blog, 'Bible studies on our blog' + I.go)}</li><li>${out(site.website + '#subscribe', 'Get the readings by email' + I.go)}</li></ul>
     <section class="sec"><h2>Read without internet</h2><p>The whole Bible in the King James Version is inside this app. Choose <b>KJV</b> on any day and read without internet. The other versions open on Bible Gateway and need internet.</p><p class="key" id="saved">${savedText()}</p></section>
-    <section class="sec"><h2>Bible text</h2><p class="key">How the KJV looks inside the app.</p>${typeControls()}<p class="sample kjv">In the beginning God created the heaven and the earth.</p></section>
+    <section class="sec"><h2>Text and colours</h2>${typeControls()}<p class="sample kjv">In the beginning God created the heaven and the earth.</p></section>
     <section class="sec"><h2>Size of the whole app</h2><div class="seg two2"><label><input type="radio" name="size" value=""${large ? '' : ' checked'}>Normal</label><label><input type="radio" name="size" value="large"${large ? ' checked' : ''}>Large</label></div></section>
-    ${standalone ? '' : `<section class="sec"><h2>Put it on your phone</h2><a class="btn gold" href="#install">Get the app</a></section>`}
+    ${standalone ? '' : `<section class="sec"><h2>Put it on your phone</h2><a class="btn main" href="#install">Get the app</a></section>`}
     <div class="key"><p>${esc(site.name)}, ${esc(site.place)}</p><p>${esc(currentPlan().hashtag)}</p></div></div>`;
 }
 
@@ -327,12 +367,13 @@ function show(moved) {
   const date = page === 'day' && /^\d{4}-\d\d-\d\d$/.test(arg) ? arg : null;
   let tab = page;
   clear();
-  document.documentElement.toggleAttribute('data-reading', ['read', 'listen', 'kjv', 'marks'].includes(page));
+  document.documentElement.toggleAttribute('data-reading', ['read', 'kjv'].includes(page));
   if (page === 'read' || page === 'listen') tab = arg.startsWith(today()) ? 'today' : 'plan';
   if (PAGES[page]) { main.innerHTML = PAGES[page](arg); shownDay = null; }
   else { shownDay = date ? null : today(); main.innerHTML = dayPage(date || today(), !date || date === today()); tab = !date || date === today() ? 'today' : 'plan'; }
   main.insertAdjacentHTML('beforeend', footer());
   paint(); remark();
+  main.querySelectorAll('.pick [aria-current]').forEach(x => { const row = x.parentElement; row.scrollLeft = x.offsetLeft - row.offsetLeft - (row.clientWidth - x.offsetWidth) / 2; });
   if (!document.querySelector(`[data-tab="${tab}"]`)) tab = 'more';
   document.querySelectorAll('[data-tab]').forEach(a => a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   document.title = (PAGES[page] ? TITLES[page] : longDate(date || today())) + ' · Through The Whole Bible';
@@ -359,15 +400,21 @@ main.addEventListener('click', async e => {
   if (link && !navigator.onLine) { e.preventDefault(); location.hash = 'read-' + link.dataset.read; return; }
   const heard = e.target.closest('[data-play]');
   if (heard) return play(heard.dataset.play.split('|'));
+  const day = e.target.closest('[data-day]');
+  if (day) return share(shareText(byDate.get(day.dataset.day)));
+  const vers = e.target.closest('[data-versions]');
+  if (vers) return openVersions(vers.dataset.versions);
+  const to = e.target.closest('[data-scroll]');
+  if (to) return document.getElementById(to.dataset.scroll)?.scrollIntoView({ behavior: 'smooth' });
   const invite = e.target.closest('[data-invite]');
   if (invite) return invite.dataset.invite === 'copy' ? copy(inviteText()) : share(inviteText());
   const t = e.target.closest('[data-tick]');
   if (t) { toggle(t.dataset.tick); return redraw(`[data-tick="${t.dataset.tick}"]`); }
   if (e.target.closest('[data-install]') && installEvent) { installEvent.prompt(); await installEvent.userChoice; installEvent = null; show(false); }
 });
+document.addEventListener('click', e => { const aa = main.querySelector('.aa[open]'); if (aa && !aa.contains(e.target)) aa.open = false; });
 main.addEventListener('change', e => {
   const { name, value } = e.target;
-  if (name === 'version') { setPref('version', value); redraw(`[name=version][value=${value}]`); }
   if (name === 'size') { setPref('size', value); document.documentElement.classList.toggle('large', value === 'large'); }
 });
 addEventListener('hashchange', () => show(true));
@@ -379,7 +426,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent 
 
 document.documentElement.classList.toggle('large', getPref('size', '') === 'large');
 applyType();
-try { await Promise.all([load(), loadAudio()]); startPlayer(); start(site.name, currentPlan().hashtag, VERSIONS); show(false); }
+try { await Promise.all([load(), loadAudio()]); startPlayer(); start(site.name, currentPlan().hashtag, VERSIONS); show(false); newestStudy(); }
 catch (err) { console.error(err); main.innerHTML = '<p class="wait">The plan could not be opened. Check your internet connection for this first visit, then open the app again.</p>'; }
 
 // Keeps a copy of the app on the phone, so that it opens without internet.

@@ -14,20 +14,22 @@ let bar, box, says, tagline = '', versions = {};
 /* ---------- Text size and font ---------- */
 
 const night = matchMedia('(prefers-color-scheme: dark)');
-/** White or black behind the text. Until the reader chooses, it follows the phone. */
-const ground = () => getPref('ground', night.matches ? 'black' : 'white');
+/** Light or dark for the whole app. Until the reader chooses, it follows the phone. */
+const ground = () => { const g = getPref('ground', 'phone'); return g === 'phone' ? night.matches ? 'black' : 'white' : g; };
 night.addEventListener('change', () => applyType());
 
 export function applyType() {
   root.style.setProperty('--read', getPref('read', 100) / 100);
   root.dataset.font = getPref('font', 'classic');
-  root.toggleAttribute('data-black', ground() === 'black');
+  const dark = ground() === 'black';
+  root.toggleAttribute('data-dark', dark);
+  document.querySelector('meta[name=theme-color]').content = dark ? '#0D1120' : '#FBF9F4';
 }
 export function typeControls() {
   const size = getPref('read', 100), font = getPref('font', 'classic');
   return `<div class="type"><div class="sizes"><button class="btn" data-size="-1" aria-label="Smaller text"${size <= SIZES[0] ? ' disabled' : ''}><small>A</small></button><output>${size}%</output><button class="btn" data-size="1" aria-label="Larger text"${size >= SIZES.at(-1) ? ' disabled' : ''}><big>A</big></button></div>
     <div class="seg three" role="radiogroup" aria-label="Font">${FONTS.map(([id, name]) => `<label data-face="${id}"><input type="radio" name="font" value="${id}"${id === font ? ' checked' : ''}>${name}</label>`).join('')}</div>
-    <div class="seg two2" role="radiogroup" aria-label="Background">${[['white', 'White'], ['black', 'Black']].map(([id, name]) => `<label><input type="radio" name="ground" value="${id}"${id === ground() ? ' checked' : ''}>${name}</label>`).join('')}</div></div>`;
+    <div class="seg three" role="radiogroup" aria-label="Colours">${[['white', 'Light'], ['black', 'Dark'], ['phone', 'Like my phone']].map(([id, name]) => `<label><input type="radio" name="ground" value="${id}"${id === getPref('ground', 'phone') ? ' checked' : ''}>${name}</label>`).join('')}</div></div>`;
 }
 function changeSize(step) {
   const now = SIZES.indexOf(getPref('read', 100)), next = Math.min(SIZES.length - 1, Math.max(0, (now < 0 ? 2 : now) + step));
@@ -117,7 +119,7 @@ function writeNote(keys) {
   const ref = old?.n ? old.r || label([key]) : label(keys);
   box.innerHTML = `<form method="dialog"><h2>${old?.n ? 'Edit note' : 'Write a note'}</h2><p class="key" id="noteref">${esc(dash(ref))}</p>
     <textarea aria-labelledby="noteref" rows="6" placeholder="What did you learn?">${esc(old?.n || '')}</textarea>
-    <button class="btn gold" value="save">Save note</button><div class="stack duo"><button class="btn" value="">Cancel</button>${old?.n ? '<button class="btn" value="delete">Delete note</button>' : ''}</div></form>`;
+    <button class="btn main" value="save">Save note</button><div class="stack duo"><button class="btn" value="">Cancel</button>${old?.n ? '<button class="btn" value="delete">Delete note</button>' : ''}</div></form>`;
   box.returnValue = '';
   box.onclose = () => {
     const text = box.querySelector('textarea').value.trim();
@@ -137,7 +139,7 @@ function otherVersions(keys) {
   const out = (href, text, cls) => `<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener">${text}</a>`;
   box.innerHTML = `<form method="dialog"><h2>${esc(dash(ref))}</h2><p class="same"><b>KJV</b> ${esc(keys.map(k => plain(verseText(k))).join(' '))}</p>
     <p class="key">See the same ${keys.length > 1 ? 'verses' : 'verse'} in</p><div class="others">${Object.entries(versions).filter(([v]) => v !== 'KJV').map(([v, n]) => out(gateway(ref, v), n, 'btn')).join('')}</div>
-    ${one ? out(one, 'All versions on one page', 'btn gold') : ''}<p class="vnote">These open on Bible Gateway and need internet. Come back here to choose another version.</p><button class="btn" value="">Close</button></form>`;
+    ${one ? out(one, 'All versions on one page', 'btn main') : ''}<p class="vnote">These open on Bible Gateway and need internet. Come back here to choose another version.</p><button class="btn" value="">Close</button></form>`;
   box.onclose = null; box.showModal(); box.scrollTop = 0;
 }
 
@@ -163,8 +165,8 @@ export function start(name, hashtag, names) {
     <div class="barhead"><b class="what" aria-live="polite"></b><button data-do="close" aria-label="Close">${icon('M6 6l12 12M18 6L6 18')}</button></div>
     <div class="paints">${COLOURS.map(([id, n]) => `<button data-paint="${id}" aria-label="Highlight in ${n.toLowerCase()}"><i></i></button>`).join('')}<button data-do="plain" class="text" hidden>Remove colour</button></div>
     <div class="acts"><button data-do="hear">${icon('M4 10v4h4l5 4V6l-5 4zM16.500 9a4 4 0 0 1 0 6')}Listen</button><button data-do="note">${icon('M5 19l1-4L16 5l3 3L9 18zM14 7l3 3')}Note</button><button data-do="copy">${icon('M9 9h11v11H9zM5 15H4V4h11v1')}Copy</button><button data-do="share">${icon('M12 15V4M8 8l4-4 4 4M5 12v8h14v-8')}Share</button></div><button data-do="versions" class="more">See in other versions</button></section>
-    <dialog class="sheet"></dialog><p class="says" role="status"></p>`);
-  bar = document.querySelector('.bar'); box = document.querySelector('.sheet'); says = document.querySelector('.says');
+    <dialog class="sheet"></dialog><dialog class="sheet low" id="versions"></dialog><p class="says" role="status"></p>`);
+  bar = document.querySelector('.bar'); box = document.querySelector('.sheet:not(.low)'); says = document.querySelector('.says');
   bar.addEventListener('click', e => {
     const b = e.target.closest('button'), keys = picked(); if (!b) return;
     const c = b.dataset.paint ?? (b.dataset.do === 'plain' ? '' : null);
