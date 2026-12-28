@@ -331,7 +331,7 @@ const postOut = date => {
 };
 const postUrl = date => `${site.website}${date.replaceAll('-', '/')}/daily-reading-${date}/`;
 function blogCard(date) {
-  const post = postOut(date), url = post ? postUrl(date) + '#respond' : site.website + 'blog/';
+  const post = postOut(date), url = post ? postUrl(date) + '#respond' : site.studies;
   return `<section class="blog"><h2>${post ? 'What did you learn from this?' : 'Go deeper on our blog'}</h2>
     <p>${post ? 'Write it on our blog, where others who are reading the same passages can see it and answer.' : 'Read our Bible studies, and share what you are learning.'}</p>
     ${out(url, post ? 'Join the discussion' : 'Open the blog', 'btn')}
@@ -344,7 +344,7 @@ function morePage() {
   const links = [['marks', 'My highlights and notes'], ['questions', 'Questions'], ['how', 'How the plan works'], ['copyright', 'Copyright and sharing'], ['contact', 'Contact'], ['about', 'About'], ['privacy', 'Privacy']];
   return band('More') + `<div class="body">
     <a class="btn main" href="#share">Share with a friend</a>
-    <ul class="list">${links.map(([h, t]) => `<li><a href="#${h}">${t}${I.go}</a></li>`).join('')}<li>${out(site.blog, 'Bible studies on our blog' + I.go)}</li><li>${out(site.website + '#subscribe', 'Get the readings by email' + I.go)}</li></ul>
+    <ul class="list">${links.map(([h, t]) => `<li><a href="#${h}">${t}${I.go}</a></li>`).join('')}<li>${out(site.studies, 'Bible studies on our blog' + I.go)}</li><li>${out(site.website + '#subscribe', 'Get the readings by email' + I.go)}</li></ul>
     <section class="sec"><h2>Read without internet</h2><p>The whole Bible in the King James Version is inside this app. Choose <b>KJV</b> on any day and read without internet. The other versions open on Bible Gateway and need internet.</p><p class="key" id="saved">${savedText()}</p></section>
     <section class="sec"><h2>Theme and text</h2>${typeControls()}<p class="sample kjv">In the beginning God created the heaven and the earth.</p></section>
     <section class="sec"><h2>Size of the whole app</h2><div class="seg two2"><label><input type="radio" name="size" value=""${large ? '' : ' checked'}>Normal</label><label><input type="radio" name="size" value="large"${large ? ' checked' : ''}>Large</label></div></section>
