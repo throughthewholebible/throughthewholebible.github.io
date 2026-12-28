@@ -171,7 +171,7 @@ const dayLines = d => {
   const short = (refs, name) => dash(refs.join('; ')).replace(name, '');
   return `${WEEK[parse(d.date).getDay()]} ${longDate(d.date)}\n\nOld Testament: ${dash(d.ot.join('; '))}\nNew Testament: ${dash(d.nt.join('; '))}\nPsalm: ${short(d.psalm, /^Psalms? /)}\nProverbs: ${short(d.proverbs, /^Proverbs /)}\n\n`;
 };
-const shareText = d => `*Through The Whole Bible*\nDaily reading: ${dayLines(d)}`
+const shareText = d => `*Through The Whole Bible* ${d.plan.hashtag}\nDaily reading: ${dayLines(d)}`
     + (postOut(d.date) ? `Read it here:\n${postUrl(d.date)}\n\n` : '') + 'Our free app:\nhttps://throughthewholebible.github.io';
 /** WhatsApp shows the picture of the first link above the words: the day's blog post, or else the app itself. */
 const shareDay = d => out('https://wa.me/?text=' + encodeURIComponent(shareText(d)), 'Share these readings on WhatsApp', 'btn');
