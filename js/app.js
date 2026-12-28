@@ -280,7 +280,7 @@ const inviteText = () => {
 const sharePage = () => band('Share with a friend', 'Do you know someone who would love to read the Bible? Invite them to read with you.') + `<div class="body">
   <button class="btn gold" data-invite="share">Share now</button>
   <div class="plays">${out('https://wa.me/?text=' + encodeURIComponent(inviteText()), 'WhatsApp', 'btn')}<button class="btn" data-invite="copy">Copy the message</button></div>
-  <section class="sec"><h2>This is what they will receive</h2><div class="invite">${site.invite.map(x => `<p>${esc(x).replace(/\n/g, '<br>').replace(/https:[^<\s]+/g, u => `<b>${u}</b>`)}</p>`).join('')}</div></section>
+  <section class="sec"><h2>This is what they will receive</h2><div class="invite">${inviteText().split('\n\n').map(x => `<p>${esc(x).replace(/\n/g, '<br>').replace(/https:[^<\s]+/g, u => `<b>${u}</b>`)}</p>`).join('')}</div></section>
   <p class="key">You choose who receives it, and you can change the words before you send it. The app does not see your contacts.</p>
   <p class="quote">“Freely ye have received, freely give.” Matthew 10:8</p></div>`;
 
