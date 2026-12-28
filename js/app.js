@@ -346,7 +346,7 @@ function morePage() {
     <a class="btn main" href="#share">Share with a friend</a>
     <ul class="list">${links.map(([h, t]) => `<li><a href="#${h}">${t}${I.go}</a></li>`).join('')}<li>${out(site.blog, 'Bible studies on our blog' + I.go)}</li><li>${out(site.website + '#subscribe', 'Get the readings by email' + I.go)}</li></ul>
     <section class="sec"><h2>Read without internet</h2><p>The whole Bible in the King James Version is inside this app. Choose <b>KJV</b> on any day and read without internet. The other versions open on Bible Gateway and need internet.</p><p class="key" id="saved">${savedText()}</p></section>
-    <section class="sec"><h2>Text and colours</h2>${typeControls()}<p class="sample kjv">In the beginning God created the heaven and the earth.</p></section>
+    <section class="sec"><h2>Theme and text</h2>${typeControls()}<p class="sample kjv">In the beginning God created the heaven and the earth.</p></section>
     <section class="sec"><h2>Size of the whole app</h2><div class="seg two2"><label><input type="radio" name="size" value=""${large ? '' : ' checked'}>Normal</label><label><input type="radio" name="size" value="large"${large ? ' checked' : ''}>Large</label></div></section>
     ${standalone ? '' : `<section class="sec"><h2>Put it on your phone</h2><a class="btn main" href="#install">Get the app</a></section>`}
     <div class="key"><p>${esc(site.name)}, ${esc(site.place)}</p><p>${esc(currentPlan().hashtag)}</p></div></div>`;

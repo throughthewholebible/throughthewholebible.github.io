@@ -25,11 +25,21 @@ export function applyType() {
   root.toggleAttribute('data-dark', dark);
   document.querySelector('meta[name=theme-color]').content = dark ? '#0D1120' : '#FBF9F4';
 }
+const THEMES = [['white', 'Light', 'White background'], ['black', 'Dark', 'Dark background, easier on the eyes at night'], ['phone', 'Like my phone', 'Changes when your phone changes']];
+/** The theme button at the top of every page. */
+function openThemes(sheet) {
+  const now = getPref('ground', 'phone'), tick = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>';
+  sheet.innerHTML = `<form method="dialog"><div class="barhead"><h2>Theme</h2><button value="" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="vlist themes">${THEMES.map(([id, name, about]) => `<button value="${id}"${id === now ? ' aria-current="true"' : ''}><i class="sw ${id}"></i><span>${name}<small>${about}</small></span>${id === now ? tick : ''}</button>`).join('')}</div></form>`;
+  sheet.returnValue = '';
+  sheet.onclose = () => { if (sheet.returnValue) { setPref('ground', sheet.returnValue); applyType(); document.querySelectorAll('[name=ground]').forEach(x => x.checked = x.value === sheet.returnValue); } };
+  sheet.showModal();
+}
 export function typeControls() {
   const size = getPref('read', 100), font = getPref('font', 'classic');
   return `<div class="type"><div class="sizes"><button class="btn" data-size="-1" aria-label="Smaller text"${size <= SIZES[0] ? ' disabled' : ''}><small>A</small></button><output>${size}%</output><button class="btn" data-size="1" aria-label="Larger text"${size >= SIZES.at(-1) ? ' disabled' : ''}><big>A</big></button></div>
     <div class="seg three" role="radiogroup" aria-label="Font">${FONTS.map(([id, name]) => `<label data-face="${id}"><input type="radio" name="font" value="${id}"${id === font ? ' checked' : ''}>${name}</label>`).join('')}</div>
-    <div class="seg three" role="radiogroup" aria-label="Colours">${[['white', 'Light'], ['black', 'Dark'], ['phone', 'Like my phone']].map(([id, name]) => `<label><input type="radio" name="ground" value="${id}"${id === getPref('ground', 'phone') ? ' checked' : ''}>${name}</label>`).join('')}</div></div>`;
+    <div class="seg three" role="radiogroup" aria-label="Theme">${THEMES.map(([id, name]) => `<label><input type="radio" name="ground" value="${id}"${id === getPref('ground', 'phone') ? ' checked' : ''}>${name}</label>`).join('')}</div></div>`;
 }
 function changeSize(step) {
   const now = SIZES.indexOf(getPref('read', 100)), next = Math.min(SIZES.length - 1, Math.max(0, (now < 0 ? 2 : now) + step));
@@ -178,6 +188,7 @@ export function start(name, hashtag, names) {
     if (b.dataset.do === 'copy') { copy(wording(keys)); clear(); paint(); }
     if (b.dataset.do === 'share') share(wording(keys) + tagline);
   });
+  document.querySelector('[data-theme-open]').addEventListener('click', () => openThemes(document.getElementById('versions')));
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && chosen.size && !box.open) { clear(); paint(); } });
   document.getElementById('main').addEventListener('click', e => {
     const s = e.target.closest('[data-size]'); if (s) return changeSize(+s.dataset.size);

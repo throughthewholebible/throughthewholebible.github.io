@@ -28,7 +28,10 @@ main:focus{outline:none}
 
 .top{padding:calc(14px + env(safe-area-inset-top)) 20px 8px}
 .brand{display:inline-flex;align-items:center;gap:10px;min-height:40px;font-weight:600;text-decoration:none}
-.top{max-width:720px;margin:auto}
+.top{max-width:720px;margin:auto;display:flex;align-items:center;justify-content:space-between}
+.theme-b{width:44px;height:44px;margin-right:-8px;padding:0;display:grid;place-items:center;border:0;border-radius:22px;background:none}.theme-b svg{width:24px;height:24px}
+.theme-b .moon,[data-dark] .theme-b .sun{display:none}[data-dark] .theme-b .moon{display:block}
+.themes>*{min-height:66px}.sw{width:34px;height:34px;border-radius:50%;border:1px solid var(--edge);background:#FBF9F4}.sw.black{background:#0D1120}.sw.phone{background:linear-gradient(90deg,#FBF9F4 50%,#0D1120 50%)}
 [data-reading] .top{display:none}
 .tabs{position:fixed;inset:auto 0 0;z-index:5;display:grid;grid-template-columns:repeat(5,1fr);background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:var(--tabs);color:var(--soft);font-size:12px;font-weight:500;text-decoration:none}
@@ -250,9 +253,10 @@ details>p{padding:0 0 16px}
 @media(min-width:700px){.two{grid-template-columns:1fr 1fr}}
 /* Computers and wide tablets: the tabs stand at the left */
 @media(min-width:1000px){:root{--tabs:0px;--left:250px}
-  .top{position:fixed;left:0;top:0;width:250px;padding:24px 20px;z-index:6}[data-reading] .top{display:block}.brand{font-size:.9rem;white-space:nowrap;gap:8px}
+  .top{position:fixed;left:0;top:0;width:250px;margin:0;padding:22px 14px 22px 18px;z-index:6}[data-reading] .top{display:block}.brand{font-size:.9rem;white-space:nowrap;gap:8px}
   .tabs{inset:0 auto 0 0;width:250px;grid-template-columns:1fr;align-content:start;gap:4px;padding:92px 14px 0;border:0;border-right:1px solid var(--line)}
   .tabs a{flex-direction:row;justify-content:flex-start;gap:14px;height:48px;padding:0 14px;border-radius:14px;font-size:1rem}.tabs a[aria-current]{background:var(--fill)}
   .week{padding-top:20px}.band{padding-top:40px}.install{padding-top:48px}
   .nextbar{position:static;max-width:720px;height:72px;margin:0 auto 24px}}
 @media(prefers-reduced-motion:no-preference){.wheel line{transition:stroke .5s,stroke-opacity .5s}.pop{animation:in .15s ease-out}@keyframes in{from{opacity:0;transform:translateY(-6px)}}}
+@media(min-width:1000px){.top a span{white-space:normal;line-height:1.25;max-width:130px}.themes>*{min-height:60px}}
