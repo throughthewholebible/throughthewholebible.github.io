@@ -63,20 +63,20 @@ function dayPage(date, isToday) {
   return `<nav class="week" aria-label="Days">${near(-7, 'The week before', I.back)}${week}${near(7, 'The week after', I.go)}</nav>
   <div class="body day" style="--c:${d.colour}">
     <div class="dayhead"><div><p class="soft">${isToday ? 'Today, ' : ''}${WEEK[parse(date).getDay()]}</p><h1>${longDate(date)}</h1></div>${versionButton()}
-      <p class="name"><i class="dot"></i><span>${esc(d.special || d.season)}</span>${isToday ? '' : '<a href="#today">Go to today</a>'}</p></div>
+      </div><a class="seas" href="#seasons"><i></i><span><small>Season</small>${esc(d.special || d.season)}</span>${I.go}</a>
     <section class="card" aria-label="Readings">
       <ul class="read">${row('Old Testament', d.ot)}${row('New Testament', d.nt)}${row('Psalm', d.psalm)}${row('Proverbs', d.proverbs, d.theme)}</ul>
       ${inside ? `<a class="btn main" href="#read-${date}-all">Read them all in KJV</a>` : `<a class="btn main" href="${esc(gateway(all.join('; '), v))}" target="_blank" rel="noopener" data-read="${date}-all">Read them all in ${VERSIONS[v]}</a><p class="vnote">${VERSIONS[v]} opens on Bible Gateway and needs internet. KJV is inside the app and needs none.</p>`}
       <div class="quick">${canPlay(all) ? `<button data-play="${esc(all.join('|'))}">${I.phones}Listen to all</button>` : `<a href="#listen-${date}">${I.phones}Listen</a>`}<button data-tick="${date}" aria-pressed="${done}">${I.tick}${done ? 'Read' : 'Mark as read'}</button><button data-day="${date}">${I.share}Share</button></div>
       ${canPlay(all) ? `<p class="key mid"><a href="#listen-${date}">Listen to one reading, or the dramatized Bible</a></p>` : ''}
     </section>
-    ${d.focus ? `<p class="note">${esc(d.focus)}</p>` : ''}
-    ${onPhone() ? '' : `<a class="getapp" href="#install"><b>Put this app on your phone</b><span>Free. Opens without internet.</span>${I.go}</a>`}
-    <section class="sec"><h2>Old Testament meets New</h2><p class="key">Where Old Testament prophecies are fulfilled in the New, and where the New Testament quotes or explains the Old.</p><ul class="meets">${d.links.map(meets).join('')}</ul>
+    ${d.focus ? `<section class="think"><small>Think about it</small><p>${esc(d.focus)}</p></section>` : ''}
+    <section class="sec join"><h2>Old Testament meets New</h2><p class="key">Where Old Testament prophecies are fulfilled in the New, and where the New Testament quotes or explains the Old.</p><ul class="meets">${d.links.map(meets).join('')}</ul>
       <details><summary>What the signs mean</summary><p class="key">${signs()}</p></details></section>
     ${asked.length ? `<section class="sec"><h2>You may ask</h2><div>${asked.map(question).join('')}</div></section>` : ''}
     ${studyCard()}
     ${blogCard(date)}
+    ${onPhone() ? '' : `<a class="getapp" href="#install"><b>Put this app on your phone</b><span>Free. Opens without internet.</span>${I.go}</a>`}
   </div>`;
 }
 
@@ -191,7 +191,7 @@ function noDay(date) {
   return band(longDate(date) + ' ' + date.slice(0, 4), text) + `<div class="body"><a class="btn main" href="#plan">Open the plan</a>${groupLinks()}</div>`;
 }
 
-const meets = l => `<li><div class="pair">${l.kind === 'star' ? I.star : ''}${l.kind === 'compare' ? 'Compare ' : ''}<b>${esc(l.old)}</b>${l.kind === 'compare' ? 'with' : I.to}<b>${esc(l.new)}</b></div><p>${esc(l.note)}</p></li>`;
+const meets = l => `<li><p class="say">${esc(l.note)}</p><div class="pair">${l.kind === 'star' ? I.star : ''}${l.kind === 'compare' ? 'Compare ' : ''}<b>${esc(l.old)}</b>${l.kind === 'compare' ? 'with' : I.to}<b>${esc(l.new)}</b></div></li>`;
 const signs = () => `${I.star} The New Testament itself quotes that passage, or refers to it or its event.<br>${I.to} with no star: a link found in a published Bible cross-reference list.<br><b>Compare</b>: a teaching comparison made for this plan, to be tested by Scripture.`;
 const question = q => `<details><summary>${esc(q.q)}</summary><p>${esc(q.a)}</p>${q.days.length ? `<div class="links">${q.days.map(x => `<a href="#day-${x}">${longDate(x)}</a>`).join('')}</div>` : ''}</details>`;
 const dayLines = d => {
@@ -313,15 +313,15 @@ const sharePage = () => band('Share with a friend', 'Do you know someone who wou
   <p class="quote">“Freely ye have received, freely give.” Matthew 10:8</p></div>`;
 
 /** The newest Bible Study. Its words are in content/site.json; when there is internet, the blog tells us if there is a newer one. */
-const studyCard = () => site.study ? `<a class="study" href="${esc(site.study.url)}" target="_blank" rel="noopener"><img src="img/study.webp" width="84" height="84" alt=""><span><small>Bible Study</small><b>${esc(site.study.title)}</b><em>Read it on our blog</em></span>${I.out}</a>` : '';
+const studyCard = () => site.study ? `<section class="sec studies"><div class="hrow"><h2>Bible studies</h2>${out(site.studies, `See all`)}</div><a class="study" href="${esc(site.study.url)}" target="_blank" rel="noopener"><img src="img/study.webp" width="84" height="84" alt=""><span><small>Newest</small><b>${esc(site.study.title)}</b><em>${esc(site.study.when)}</em></span>${I.go}</a></section>` : '';
 async function newestStudy() {
   try {
-    const r = await fetch('https://public-api.wordpress.com/wp/v2/sites/throughthewholebible.wordpress.com/posts?categories=25826&per_page=1&_fields=title,link');
+    const r = await fetch('https://public-api.wordpress.com/wp/v2/sites/throughthewholebible.wordpress.com/posts?categories=25826&per_page=1&_fields=title,link,date');
     const [p] = r.ok ? await r.json() : [];
     if (!p || !p.link.startsWith(site.website) || p.link === site.study.url) return;
     const box = document.createElement('textarea'); box.innerHTML = p.title.rendered;
-    site.study = { title: box.value, url: p.link };
-    document.querySelector('.study')?.replaceWith(document.createRange().createContextualFragment(studyCard()));
+    site.study = { title: box.value, url: p.link, when: longDate(p.date.slice(0, 10)) };
+    document.querySelector('.studies')?.replaceWith(document.createRange().createContextualFragment(studyCard()));
   } catch { /* no internet: the study in site.json stays */ }
 }
 /** The way from the app to the blog: that day's post if it is out, otherwise the blog itself. */

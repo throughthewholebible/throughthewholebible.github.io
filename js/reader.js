@@ -22,10 +22,10 @@ export function applyType() {
   root.style.setProperty('--read', getPref('read', 100) / 100);
   root.dataset.font = getPref('font', 'classic');
   const dark = ground() === 'black';
-  root.toggleAttribute('data-dark', dark);
-  document.querySelector('meta[name=theme-color]').content = dark ? '#0D1120' : '#FBF9F4';
+  root.toggleAttribute('data-dark', dark); root.toggleAttribute('data-sepia', ground() === 'sepia');
+  document.querySelector('meta[name=theme-color]').content = dark ? '#182138' : '#121729';
 }
-const THEMES = [['white', 'Light', 'White background'], ['black', 'Dark', 'Dark background, easier on the eyes at night'], ['phone', 'Like my phone', 'Changes when your phone changes']];
+const THEMES = [['white', 'Light', 'White background'], ['black', 'Dark', 'Dark background, easier on the eyes at night'], ['sepia', 'Sepia', 'Like old paper, soft for long reading'], ['phone', 'Like my phone', 'Changes when your phone changes']];
 /** The theme button at the top of every page. */
 function openThemes(sheet) {
   const now = getPref('ground', 'phone'), tick = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>';
@@ -39,7 +39,7 @@ export function typeControls() {
   const size = getPref('read', 100), font = getPref('font', 'classic');
   return `<div class="type"><div class="sizes"><button class="btn" data-size="-1" aria-label="Smaller text"${size <= SIZES[0] ? ' disabled' : ''}><small>A</small></button><output>${size}%</output><button class="btn" data-size="1" aria-label="Larger text"${size >= SIZES.at(-1) ? ' disabled' : ''}><big>A</big></button></div>
     <div class="seg three" role="radiogroup" aria-label="Font">${FONTS.map(([id, name]) => `<label data-face="${id}"><input type="radio" name="font" value="${id}"${id === font ? ' checked' : ''}>${name}</label>`).join('')}</div>
-    <div class="seg three" role="radiogroup" aria-label="Theme">${THEMES.map(([id, name]) => `<label><input type="radio" name="ground" value="${id}"${id === getPref('ground', 'phone') ? ' checked' : ''}>${name}</label>`).join('')}</div></div>`;
+    <div class="seg four" role="radiogroup" aria-label="Theme">${THEMES.map(([id, name]) => `<label><input type="radio" name="ground" value="${id}"${id === getPref('ground', 'phone') ? ' checked' : ''}>${name}</label>`).join('')}</div></div>`;
 }
 function changeSize(step) {
   const now = SIZES.indexOf(getPref('read', 100)), next = Math.min(SIZES.length - 1, Math.max(0, (now < 0 ? 2 : now) + step));
