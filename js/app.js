@@ -67,13 +67,13 @@ function dayPage(date, isToday) {
       <a class="btn tick" href="#listen-${date}">${I.ear}Listen to them in KJV</a>
       <button class="btn tick ${done ? 'navy' : 'gold'}" data-tick="${date}" aria-pressed="${done}">${done ? I.tick + 'Read' : 'Mark this day as read'}</button>
     </section>
+    ${shareDay(d)}
     ${d.focus ? `<p class="note">${esc(d.focus)}</p>` : ''}
     ${onPhone() ? '' : `<a class="getapp" href="#install"><b>Put this app on your phone</b><span>Free. Opens without internet.</span>${I.go}</a>`}
     <section class="sec"><h2>Old Testament meets New</h2><p class="key">Where Old Testament prophecies are fulfilled in the New, and where the New Testament quotes or explains the Old.</p><ul class="meets">${d.links.map(meets).join('')}</ul>
       <details><summary>What the signs mean</summary><p class="key">${signs()}</p></details></section>
     ${asked.length ? `<section class="sec"><h2>You may ask</h2><div>${asked.map(question).join('')}</div></section>` : ''}
     ${blogCard(date)}
-    ${out('https://wa.me/?text=' + encodeURIComponent(shareText(d)), 'Share this day on WhatsApp', 'btn')}
   </div>`;
 }
 
@@ -123,6 +123,7 @@ function readPage(arg) {
   <div class="body">${one ? listen(refs) : `<a class="btn tick" href="#listen-${date}">${I.ear}Listen to them in KJV</a>`}${readingTools()}<article class="kjv" data-refs="${esc(refs.join('|'))}">${text}</article>
     ${one && loaded(books) ? onward(one) : ''}
     ${next ? `<a class="btn navy" href="#read-${date}-${i + 1}">Next: ${esc(dash(next))}</a>` : `<button class="btn tick ${done ? 'navy' : 'gold'}" data-tick="${date}" aria-pressed="${done}">${done ? I.tick + 'Read' : 'Mark this day as read'}</button>`}
+    ${shareDay(d)}
     <p class="key">${out(gateway(refs.join('; '), getPref('version', 'KJV') === 'KJV' ? 'NKJV' : getPref('version', 'KJV')), 'Compare another version on Bible Gateway')} (needs internet)</p></div>`;
 }
 
@@ -166,7 +167,14 @@ function noDay(date) {
 const meets = l => `<li><div class="pair">${l.kind === 'star' ? I.star : ''}${l.kind === 'compare' ? 'Compare ' : ''}<b>${esc(l.old)}</b>${l.kind === 'compare' ? 'with' : I.to}<b>${esc(l.new)}</b></div><p>${esc(l.note)}</p></li>`;
 const signs = () => `${I.star} The New Testament itself quotes that passage, or refers to it or its event.<br>${I.to} with no star: a link found in a published Bible cross-reference list.<br><b>Compare</b>: a teaching comparison made for this plan, to be tested by Scripture.`;
 const question = q => `<details><summary>${esc(q.q)}</summary><p>${esc(q.a)}</p>${q.days.length ? `<div class="links">${q.days.map(x => `<a href="#day-${x}">${longDate(x)}</a>`).join('')}</div>` : ''}</details>`;
-const shareText = d => `*${WEEK[parse(d.date).getDay()]} ${longDate(d.date)}*\n${d.special || d.season}\n\nOld Testament: ${dash(d.ot.join('; '))}, New Testament: ${dash(d.nt.join('; '))}, ${dash(d.psalm.join('; '))}, ${dash(d.proverbs.join('; '))}.\n\nThrough The Whole Bible\n${d.plan.hashtag}\n${site.website}`;
+const dayLines = d => {
+  const short = (refs, name) => dash(refs.join('; ')).replace(name, '');
+  return `${WEEK[parse(d.date).getDay()]} ${longDate(d.date)}\n\nOld Testament: ${dash(d.ot.join('; '))}\nNew Testament: ${dash(d.nt.join('; '))}\nPsalm: ${short(d.psalm, /^Psalms? /)}\nProverbs: ${short(d.proverbs, /^Proverbs /)}\n\n`;
+};
+const shareText = d => `*Through The Whole Bible*\nDaily reading: ${dayLines(d)}`
+    + (postOut(d.date) ? `Read it here:\n${postUrl(d.date)}\n\n` : '') + 'Our free app:\nhttps://throughthewholebible.github.io';
+/** WhatsApp shows the picture of the first link above the words: the day's blog post, or else the app itself. */
+const shareDay = d => out('https://wa.me/?text=' + encodeURIComponent(shareText(d)), 'Share these readings on WhatsApp', 'btn');
 const groupLinks = () => `<div class="stack two">${out(site.whatsappGroup, 'Join our WhatsApp group', 'btn navy')}${out(site.telegram, 'Join us on Telegram', 'btn')}</div>`;
 
 function planPicker(plan, route) {
@@ -265,7 +273,10 @@ function installPage() {
 }
 
 /** Inviting a friend: the words are in content/site.json, and the blog's Share page uses the same ones. */
-const inviteText = () => site.invite.join('\n\n');
+const inviteText = () => {
+  const [ask, ...links] = site.invite, d = byDate.get(today());
+  return `${ask}\n\n${d ? 'Today’s readings: ' + dayLines(d) : ''}${links.join('\n\n')}`;
+};
 const sharePage = () => band('Share with a friend', 'Do you know someone who would love to read the Bible? Invite them to read with you.') + `<div class="body">
   <button class="btn gold" data-invite="share">Share now</button>
   <div class="plays">${out('https://wa.me/?text=' + encodeURIComponent(inviteText()), 'WhatsApp', 'btn')}<button class="btn" data-invite="copy">Copy the message</button></div>
@@ -274,10 +285,13 @@ const sharePage = () => band('Share with a friend', 'Do you know someone who wou
   <p class="quote">“Freely ye have received, freely give.” Matthew 10:8</p></div>`;
 
 /** The way from the app to the blog: that day's post if it is out, otherwise the blog itself. */
+const postOut = date => {
+  const now = new Date();
+  return (date < iso(now) || (date === iso(now) && now.getHours() >= 9)) && date >= site.posts.from && date <= site.posts.to;
+};
+const postUrl = date => `${site.website}${date.replaceAll('-', '/')}/daily-reading-${date}/`;
 function blogCard(date) {
-  const now = new Date(), out5 = date < iso(now) || (date === iso(now) && now.getHours() >= 9);
-  const post = out5 && date >= site.posts.from && date <= site.posts.to;
-  const url = site.website + (post ? `${date.replaceAll('-', '/')}/daily-reading-${date}/#respond` : 'blog/');
+  const post = postOut(date), url = post ? postUrl(date) + '#respond' : site.website + 'blog/';
   return `<section class="blog"><h2>${post ? 'What did you learn from this?' : 'Go deeper on our blog'}</h2>
     <p>${post ? 'Write it on our blog, where others who are reading the same passages can see it and answer.' : 'Read our Bible studies, and share what you are learning.'}</p>
     ${out(url, post ? 'Join the discussion' : 'Open the blog', 'btn gold')}
