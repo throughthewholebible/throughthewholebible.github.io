@@ -243,10 +243,10 @@ function progressPage(arg) {
 
 function seasonsPage() {
   const p = planWith('seasons'), y = p.start.slice(0, 4);
-  return band(`The seasons of ${y}`, 'In a season, both Testaments pause and we read scriptures that fit it.')
+  return band(`The seasons of ${y}`, 'For Easter, Ascension and Pentecost, Christmas and Crossing over, both Testaments pause and we read scriptures that fit the season. For the feasts of Israel, we add a short study note.')
     + `<div class="body">${p.seasons.map(s => `<section class="season" style="--c:${colour(s.colour)}"><h2><i class="dot"></i>${esc(s.name)}</h2><p class="when">${esc(s.when)}</p>
       <dl><div><dt>Scriptures</dt><dd>${esc(s.read)}</dd></div><div><dt>Points to</dt><dd>${esc(s.to)}</dd></div></dl>
-      <div class="links" style="padding:8px 0 0">${byDate.has(s.from) ? `<a href="#day-${s.from}">Study begins ${longDate(s.from)}${s.fromNote ? `, ${esc(s.fromNote)}` : ''}</a>` : ''}${s.day !== s.from && byDate.has(s.day) ? `<a href="#day-${s.day}">Open ${longDate(s.day)}</a>` : ''}</div></section>`).join('')}<p class="key">These readings are added to the app before each season begins.</p></div>`;
+      <div class="links" style="padding:8px 0 0">${byDate.has(s.from) ? `<a href="#day-${s.from}">Study begins ${longDate(s.from)}${s.fromNote ? `, ${esc(s.fromNote)}` : ''}</a>` : ''}${s.day !== s.from && byDate.has(s.day) ? `<a href="#day-${s.day}">Open ${longDate(s.day)}</a>` : ''}</div></section>`).join('')}<p class="key">Hebrew feasts begin at sunset on the evening before the date shown, except Hanukkah, where the evening itself is given. We ask no one to keep them (Colossians 2:16–17). The readings and notes are added before each season begins.</p></div>`;
 }
 
 function questionsPage() {
