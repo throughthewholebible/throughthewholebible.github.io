@@ -12,7 +12,7 @@
  "email": "wilsonmpanga@gmail.com",
  "email2": "nakandhamartha@gmail.com",
  "invite": [
-  "Will you read through the whole Bible with me in 2027? This plan follows the seasons: we read about the crucifixion before Easter and the birth of Jesus before Christmas. Set aside 15 to 30 minutes a day. It is free.",
+  "Will you read through the whole Bible with me in 2027? We read each book from start to end, and we pause for seasons such as Easter and Christmas. Set aside 15 to 30 minutes a day. It is free.",
   "Start here:\nhttps://throughthewholebible.wordpress.com\n\nOur free app:\nhttps://throughthewholebible.github.io",
   "Through The Whole Bible #TTWB2027"
  ],
@@ -31,8 +31,9 @@
   ["Read without internet", "The King James Version is inside the app. Choose KJV and read any day without internet. The other versions open on Bible Gateway and need internet."],
   ["Listen", "Tap Listen on any day to hear it in the King James Version. Listening needs internet. Where the app has its own player, it plays only the verses of the reading, goes on to the next one, and can repeat. The other days open on Bible Gateway, dramatized, one whole chapter at a time."],
   ["Highlights and notes", "In the KJV inside the app, tap a verse to highlight it, write a note, copy it or share it. Your highlights and notes are listed under More."],
-  ["Read in season", "We begin the readings for Easter and Christmas some weeks early, so there is time to meditate and pray before each day comes."],
-  ["Heavier days", "Some days have longer readings, because there is more to read in that season."],
+  ["Book by book", "We read the books in the Bible’s own order, each one from start to end. January has Genesis, the first part of Exodus and most of Matthew. The Psalms and the Proverbs are also read in order. Each new month is added before it begins."],
+  ["Read in season", "In a season, both Testaments pause and we read scriptures that fit it: Easter, Ascension and Pentecost, Christmas, and Crossing over. We begin before the day itself, so there is time to meditate and pray."],
+  ["Heavier days", "Some days have longer readings, because chapters are not the same length."],
   ["If you miss a day", "Read today’s portion and carry on. The missed one can wait until you have time."]
  ],
  "about": [

@@ -63,7 +63,7 @@ function dayPage(date, isToday) {
   return `<nav class="week" aria-label="Days">${near(-7, 'The week before', I.back)}${week}${near(7, 'The week after', I.go)}</nav>
   <div class="body day" style="--c:${d.colour}">
     <div class="dayhead"><div><p class="soft">${isToday ? 'Today, ' : ''}${WEEK[parse(date).getDay()]}</p><h1>${longDate(date)}</h1></div>${versionButton()}
-      </div><a class="seas" href="#seasons"><i></i><span><small>Season</small>${esc(d.special || d.season)}</span>${I.go}</a>
+      </div><a class="seas" href="#seasons"><i></i><span><small>${d.reading ? 'We are reading' : 'Season'}</small>${esc(d.reading ? d.reading + (d.special ? `: ${d.special}` : '') : d.special || d.season)}</span>${I.go}</a>
     <section class="card" aria-label="Readings">
       <ul class="read">${row('Old Testament', d.ot)}${row('New Testament', d.nt)}${row('Psalm', d.psalm)}${row('Proverbs', d.proverbs, d.theme)}</ul>
       ${inside ? `<a class="btn main" href="#read-${date}-all">Read them all in KJV</a>` : `<a class="btn main" href="${esc(gateway(all.join('; '), v))}" target="_blank" rel="noopener" data-read="${date}-all">Read them all in ${VERSIONS[v]}</a><p class="vnote">${VERSIONS[v]} opens on Bible Gateway and needs internet. KJV is inside the app and needs none.</p>`}
@@ -186,7 +186,7 @@ function waitFor(books, hash) {
 
 function noDay(date) {
   const last = plans.at(-1), first = plans[0];
-  const text = date > last.end ? `The ${esc(last.short)} plan is finished, and the next one is not in the app yet. Join us on WhatsApp or Telegram for news of it.`
+  const text = date > last.end ? `This day is not in the app yet. Each new month is added before it begins. Open the app again when you have internet.`
     : `There is no reading for this date. The plan begins on ${longDate(first.start)} ${first.start.slice(0, 4)}.`;
   return band(longDate(date) + ' ' + date.slice(0, 4), text) + `<div class="body"><a class="btn main" href="#plan">Open the plan</a>${groupLinks()}</div>`;
 }
@@ -243,11 +243,10 @@ function progressPage(arg) {
 
 function seasonsPage() {
   const p = planWith('seasons'), y = p.start.slice(0, 4);
-  return band(`The seasons of ${y}`, 'Hebrew feasts begin at sunset on the evening before the date shown, except Hanukkah, where the evening itself is given.')
+  return band(`The seasons of ${y}`, 'In a season, both Testaments pause and we read scriptures that fit it.')
     + `<div class="body">${p.seasons.map(s => `<section class="season" style="--c:${colour(s.colour)}"><h2><i class="dot"></i>${esc(s.name)}</h2><p class="when">${esc(s.when)}</p>
       <dl><div><dt>Scriptures</dt><dd>${esc(s.read)}</dd></div><div><dt>Points to</dt><dd>${esc(s.to)}</dd></div></dl>
-      <div class="links" style="padding:8px 0 0"><a href="#day-${s.from}">Study begins ${longDate(s.from)}${s.fromNote ? `, ${esc(s.fromNote)}` : ''}</a>${s.day !== s.from ? `<a href="#day-${s.day}">Open ${longDate(s.day)}</a>` : ''}</div></section>`).join('')}
-      <p class="key">The plan reads about the feasts. It does not ask anyone to keep them (Colossians 2:16–17).</p></div>`;
+      <div class="links" style="padding:8px 0 0">${byDate.has(s.from) ? `<a href="#day-${s.from}">Study begins ${longDate(s.from)}${s.fromNote ? `, ${esc(s.fromNote)}` : ''}</a>` : ''}${s.day !== s.from && byDate.has(s.day) ? `<a href="#day-${s.day}">Open ${longDate(s.day)}</a>` : ''}</div></section>`).join('')}<p class="key">These readings are added to the app before each season begins.</p></div>`;
 }
 
 function questionsPage() {
