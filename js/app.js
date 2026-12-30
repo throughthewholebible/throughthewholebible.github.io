@@ -253,27 +253,27 @@ function questionsPage() {
   const qs = planWith('questions').questions;
   return band('Questions you may have', 'Short answers to what a group often asks. Where faithful teachers differ, both views are named.')
     + `<div class="body">${[...new Set(qs.map(q => q.topic))].map(t => `<section class="sec"><h2>${esc(t)}</h2><div>${qs.filter(q => q.topic === t).map(question).join('')}</div></section>`).join('')}
-      <p>For any other question, <a href="#contact">write to us</a>.</p></div>`;
+      <p>For any other question, ask in our ${out(site.whatsappGroup, 'WhatsApp group')}.</p></div>`;
 }
 
 const howPage = () => band('How the plan works', '') + `<div class="body">${site.how.map(([h, t]) => `<section class="prose"><h2>${esc(h)}</h2><p>${esc(t)}</p></section>`).join('')}<section class="prose"><h2>Old Testament meets New</h2><p>The Old Testament and the New tell one story. Each day shows where a passage in the Old Testament is answered in the New. Some are prophecies fulfilled: Micah 5:2 said that the ruler would come from Bethlehem, and Jesus was born there (Matthew 2:1–6). Others are passages that the New Testament quotes or explains.</p><p>${signs()}</p></section></div>`;
 
 const copyrightPage = () => band('Copyright and sharing', esc(site.copyright.owner)) + `<div class="body"><div class="prose"><p class="quote">“Freely ye have received, freely give.” Matthew 10:8</p>${site.copyright.paragraphs.map(p => `<p>${esc(p)}</p>`).join('')}
   <p>Scripture quotations are from the King James Version. Cross-references checked against ${out('https://www.openbible.info/', 'OpenBible.info')} (${out('https://creativecommons.org/licenses/by/4.0/', 'CC BY')}).</p>
-  <p>The King James Version inside the app is in the public domain, except in the United Kingdom, where the Crown holds rights in it. Words in <i>italics</i> were added by its translators to complete the sense. The text is from eBible.org, compared with other copies.</p><p>The other versions open on Bible Gateway. Each one belongs to its own publisher.</p></div><a class="btn" href="#contact">Write to us</a></div>`;
+  <p>The King James Version inside the app is in the public domain, except in the United Kingdom, where the Crown holds rights in it. Words in <i>italics</i> were added by its translators to complete the sense. The text is from eBible.org, compared with other copies.</p><p>The other versions open on Bible Gateway. Each one belongs to its own publisher.</p></div></div>`;
 
 const contactPage = () => band('Contact', 'Your questions and corrections are welcome.') + `<div class="body">
   <section class="sec"><h2>Write to us</h2><ul class="list">${[site.email, site.email2].filter(Boolean).map(m => `<li><a href="mailto:${esc(m)}"><span>Email<br><span class="key">${esc(m)}</span></span>${I.go}</a></li>`).join('')}</ul></section>
   <section class="sec"><h2>Read with us</h2><p>Join us on WhatsApp or Telegram to follow the daily readings with others.</p>${groupLinks()}</section>
   <p class="key">${esc(site.place)}</p></div>`;
 
-const aboutPage = () => band('About', '') + `<div class="body"><div class="prose">${site.about.map(p => p.startsWith('# ') ? `<h2>${esc(p.slice(2))}</h2>` : `<p>${esc(p)}</p>`).join('')}</div><div class="plays"><a class="btn" href="#believe">Read what we believe</a><a class="btn" href="#contact">Contact us</a></div></div>`;
+const aboutPage = () => band('About', '') + `<div class="body"><div class="prose">${site.about.map(p => p.startsWith('# ') ? `<h2>${esc(p.slice(2))}</h2>` : `<p>${esc(p)}</p>`).join('')}</div><div class="plays"><a class="btn" href="#believe">Read what we believe</a></div></div>`;
 const believePage = () => band('What we believe', '') + `<div class="body"><div class="prose">${site.believe.map(p => Array.isArray(p) ? `<p><b>${esc(p[0])}.</b> ${esc(p[1])}</p>` : `<p>${esc(p)}</p>`).join('')}</div><a class="btn" href="#about">About</a></div>`;
 
 const privacyPage = () => band('Privacy') + `<div class="body"><div class="prose">
   <p>This app does not ask for your name, and it does not collect or send any information about you. It has no accounts, no advertisements and no tracking.</p>
   <p>The days you mark as read, the verses you highlight, your notes, your Bible version and your text size are kept on your own phone. We cannot see them. To remove them, clear this app’s data in your browser or phone settings.</p>
-  <p>When you tap a reading, or a WhatsApp, Telegram or email link, you leave the app. Those services have their own privacy rules. The company that hosts the app may keep ordinary technical records of visits, as every website does.</p></div><a class="btn" href="#contact">Ask us about this</a></div>`;
+  <p>When you tap a reading, or a WhatsApp, Telegram or email link, you leave the app. Those services have their own privacy rules. The company that hosts the app may keep ordinary technical records of visits, as every website does.</p></div></div>`;
 
 const savedText = () => kept() >= TOTAL ? 'The whole KJV Bible is saved on this phone.' : kept() ? `Saving the KJV Bible to this phone: ${kept()} of ${TOTAL} books. Keep the app open with internet on.` : 'Open the app once with internet on, and it will save the KJV Bible to this phone.';
 
