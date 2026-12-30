@@ -1,5 +1,5 @@
 // Keeps the whole app on the phone. tools/build.py fills in the two lines below; do not edit them by hand.
-const VERSION = '8db28c3773';
+const VERSION = '0851fadf84';
 // The KJV Bible has a store of its own, so that an update to the app does not download it again.
 // If the text in bible/ ever changes, change this name here and in js/bible.js.
 const BIBLE = 'ttwb-bible-kjv2';
