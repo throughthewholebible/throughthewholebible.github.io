@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Update The Preacher's Aid</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;gap:18px;padding:24px;background:#121729;color:#F6F2E8;font:18px/1.5 system-ui,sans-serif;text-align:center}h1{margin:0;font-size:26px}p{margin:0}a{padding:16px 28px;border-radius:30px;background:#FFD166;color:#121729;font-weight:700;text-decoration:none}a[hidden]{display:none}</style></head>
+<body><h1>The Preacher's Aid</h1><p id="t">Getting the newest version. Please wait…</p><a id="go" href="./" hidden>Open the app</a>
+<script>
+// Removes only the old copy of the app. Sermons, recordings and the listening part stay on the phone.
+(async () => {
+  const t = document.getElementById('t'), go = document.getElementById('go');
+  try {
+    if (!navigator.onLine) throw 0;
+    const here = new URL('./', location.href).href;
+    for (const r of await navigator.serviceWorker.getRegistrations()) if (r.scope === here) await r.unregister();
+    for (const k of await caches.keys()) if (k.startsWith('aid-app-')) await caches.delete(k);
+    for (const f of ['./', 'app.js', 'app.css', 'find.js', 'words.js', 'mic.js', 'rec.js', 'follow.js', 'sample.js', 'stories.json', 'verses.json', 'quotes.json']) { const r = await fetch(f, { cache: 'reload' }); if (!r.ok) throw 0; }
+    t.textContent = 'Done. The newest version is ready.';
+  } catch { t.textContent = 'The update did not finish. Check your internet, then open this page again.'; return; }
+  go.hidden = false;
+})();
+</script></body></html>

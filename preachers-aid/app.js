@@ -232,4 +232,4 @@ function edit(s, fresh) {
 }
 
 document.documentElement.style.setProperty('--size', keep.get('size', 21) + 'px'); if (keep.get('dark')) document.documentElement.dataset.dark = '';
-draw(); drawCards(); say('Not listening'); if (navigator.serviceWorker) { const old = navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').catch(() => {}); navigator.serviceWorker.addEventListener('controllerchange', () => old && toast('The app has a new version. Close it and open it again.', 12000)); }
+draw(); drawCards(); say('Not listening'); if (navigator.serviceWorker) { const old = navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').catch(() => {}); navigator.serviceWorker.addEventListener('controllerchange', () => { if (!old) return; if (ear.on || rec || sheet.open) toast('The app has a new version. Close it and open it again.', 12000); else location.reload(); }); }
