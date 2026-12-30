@@ -196,10 +196,10 @@ const signs = () => `${I.star} The New Testament itself quotes that passage, or 
 const question = q => `<details><summary>${esc(q.q)}</summary><p>${esc(q.a)}</p>${q.days.length ? `<div class="links">${q.days.map(x => `<a href="#day-${x}">${longDate(x)}</a>`).join('')}</div>` : ''}</details>`;
 const dayLines = d => {
   const short = (refs, name) => dash(refs.join('; ')).replace(name, '');
-  return `${WEEK[parse(d.date).getDay()]} ${longDate(d.date)}\n\nOld Testament: ${dash(d.ot.join('; '))}\nNew Testament: ${dash(d.nt.join('; '))}\nPsalm: ${short(d.psalm, /^Psalms? /)}\nProverbs: ${short(d.proverbs, /^Proverbs /)}\n\n`;
+  return `${WEEK[parse(d.date).getDay()]} ${longDate(d.date)}\n\n${dash(d.ot.join('; '))}\n${dash(d.nt.join('; '))}\nPsalm ${short(d.psalm, /^Psalms? /)}\nProverbs ${short(d.proverbs, /^Proverbs /)}\n\n`;
 };
-const shareText = d => `*Through The Whole Bible*\n${d.plan.hashtag}\n\nDaily reading: ${dayLines(d)}`
-    + (postOut(d.date) ? `Read it here:\n${postUrl(d.date)}\n\n` : '') + 'Our free app:\nhttps://throughthewholebible.github.io';
+const shareText = d => `*Through The Whole Bible*\n${d.plan.hashtag}\n\nDaily scriptures: ${dayLines(d)}`
+    + (postOut(d.date) ? `Read them here, and join us every day:\n${postUrl(d.date)}\n\n` : '') + 'Our free app:\nhttps://throughthewholebible.github.io';
 /** WhatsApp shows the picture of the first link above the words: the day's blog post, or else the app itself. */
 const shareDay = d => `<button class="btn" data-day="${d.date}">${I.share}Share these readings</button>`;
 const groupLinks = () => `<div class="stack two">${out(site.whatsappGroup, 'Join our WhatsApp group', 'btn main')}${out(site.telegram, 'Join us on Telegram', 'btn')}</div>`;
