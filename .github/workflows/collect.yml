@@ -16,3 +16,4 @@ jobs:
           mkdir out && cp got/*/* out/ && cd out && ls | wc -l && du -sh .
           git init -q -b recorded && git add -A && git -c user.name="Through The Whole Bible" -c user.email="throughthewholebible@users.noreply.github.com" commit -qm "Recordings, to be checked"
           git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" recorded
+# second collection
