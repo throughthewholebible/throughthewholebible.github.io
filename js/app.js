@@ -198,7 +198,7 @@ const dayLines = d => {
   const short = (refs, name) => dash(refs.join('; ')).replace(name, '');
   return `${WEEK[parse(d.date).getDay()]} ${longDate(d.date)}\n\nOld Testament: ${dash(d.ot.join('; '))}\nNew Testament: ${dash(d.nt.join('; '))}\nPsalm: ${short(d.psalm, /^Psalms? /)}\nProverbs: ${short(d.proverbs, /^Proverbs /)}\n\n`;
 };
-const shareText = d => `*Through The Whole Bible* ${d.plan.hashtag}\nDaily reading: ${dayLines(d)}`
+const shareText = d => `*Through The Whole Bible*\n${d.plan.hashtag}\n\nDaily reading: ${dayLines(d)}`
     + (postOut(d.date) ? `Read it here:\n${postUrl(d.date)}\n\n` : '') + 'Our free app:\nhttps://throughthewholebible.github.io';
 /** WhatsApp shows the picture of the first link above the words: the day's blog post, or else the app itself. */
 const shareDay = d => `<button class="btn" data-day="${d.date}">${I.share}Share these readings</button>`;
@@ -301,16 +301,13 @@ function installPage() {
 }
 
 /** Inviting a friend: the words are in content/site.json, and the blog's Share page uses the same ones. */
-const inviteText = () => {
-  const [ask, ...links] = site.invite, d = byDate.get(today());
-  return `${ask}\n\n${d ? 'Today’s readings: ' + dayLines(d) : ''}${links.join('\n\n')}`;
-};
+const inviteText = () => site.invite.join('\n\n');
 const sharePage = () => band('Share with a friend', 'Do you know someone who would love to read through the Bible? Invite them to read with you.') + `<div class="body">
+  <p class="quote">“Thy word is a lamp unto my feet, and a light unto my path.” Psalm 119:105</p>
   <button class="btn main" data-invite="share">Share now</button>
   <div class="plays">${out('https://wa.me/?text=' + encodeURIComponent(inviteText()), 'WhatsApp', 'btn')}<button class="btn" data-invite="copy">Copy the message</button></div>
   <section class="sec"><h2>This is what they will receive</h2><div class="invite">${inviteText().split('\n\n').map(x => `<p>${esc(x).replace(/\n/g, '<br>').replace(/https:[^<\s]+/g, u => `<b>${u}</b>`)}</p>`).join('')}</div></section>
-  <p class="key">You choose who receives it, and you can change the words before you send it. The app does not see your contacts.</p>
-  <p class="quote">“Freely ye have received, freely give.” Matthew 10:8</p></div>`;
+  <p class="key">You choose who receives it, and you can change the words before you send it. The app does not see your contacts.</p></div>`;
 
 /** The newest Bible Study. Its words are in content/site.json; when there is internet, the blog tells us if there is a newer one. */
 const studyCard = () => site.study ? `<section class="sec studies"><div class="hrow"><h2>Bible studies</h2>${out(site.studies, `See all`)}</div><a class="study" href="${esc(site.study.url)}" target="_blank" rel="noopener"><img src="img/study.webp" width="84" height="84" alt=""><span><small>Newest</small><b>${esc(site.study.title)}</b><em>${esc(site.study.when)}</em></span>${I.go}</a></section>` : '';
