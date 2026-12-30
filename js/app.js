@@ -67,8 +67,7 @@ function dayPage(date, isToday) {
     <section class="card" aria-label="Readings">
       <ul class="read">${row('Old Testament', d.ot)}${row('New Testament', d.nt)}${row('Psalm', d.psalm)}${row('Proverbs', d.proverbs, d.theme)}</ul>
       ${inside ? `<a class="btn main" href="#read-${date}-all">Read them all in KJV</a>` : `<a class="btn main" href="${esc(gateway(all.join('; '), v))}" target="_blank" rel="noopener" data-read="${date}-all">Read them all in ${VERSIONS[v]}</a><p class="vnote">${VERSIONS[v]} opens on Bible Gateway and needs internet. KJV is inside the app and needs none.</p>`}
-      <div class="quick">${canPlay(all) ? `<button data-play="${esc(all.join('|'))}">${I.phones}Listen to all</button>` : `<a href="#listen-${date}">${I.phones}Listen</a>`}<button data-tick="${date}" aria-pressed="${done}">${I.tick}${done ? 'Read' : 'Mark as read'}</button><button data-day="${date}">${I.share}Share</button></div>
-      ${canPlay(all) ? `<p class="key mid"><a href="#listen-${date}">Listen to one reading, or the dramatized Bible</a></p>` : ''}
+      <div class="quick"><a href="#listen-${date}">${I.phones}Listen</a><button data-tick="${date}" aria-pressed="${done}">${I.tick}${done ? 'Read' : 'Mark as read'}</button><button data-day="${date}">${I.share}Share</button></div>
     </section>
     ${d.focus ? `<section class="think"><small>Think about it</small><p>${esc(d.focus)}</p></section>` : ''}
     <section class="sec join"><h2>Old Testament meets New</h2><p class="key">Where Old Testament prophecies are fulfilled in the New, and where the New Testament quotes or explains the Old.</p><ul class="meets">${d.links.map(meets).join('')}</ul>
@@ -95,26 +94,23 @@ function openVersions(refs) {
   box.showModal();
 }
 
-/** A button that plays a reading inside the app or, where we have no timed recording yet, buttons to Bible Gateway. */
-const listen = refs => canPlay(refs) ? `<div class="plays"><button class="btn" data-play="${esc(refs.join('|'))}">${I.ear}<span>Listen to ${esc(dash(refs.join('; ')))}</span></button></div>` : chapters(refs);
-/** Buttons that play whole chapters on Bible Gateway: the dramatized KJV. */
-const chapters = refs => { const seen = new Map(refs.flatMap(audio).map(a => [a.name, a])); return `<div class="plays">${[...seen.values()].map(a => out(a.href, I.ear + `<span>Listen to ${esc(a.name)}</span>`, 'btn')).join('')}</div>`; };
+/** Our own player, inside the app: the second choice, where we have a timed recording. */
+const inApp = refs => `<button class="btn" data-play="${esc(refs.join('|'))}">${I.ear}<span>Listen to ${esc(dash(refs.join('; ')))}</span></button>`;
+const stayHere = refs => canPlay(refs) ? `<button class="btn" data-play="${esc(refs.join('|'))}">${I.phones}Listen inside the app</button>` : '';
+/** Buttons that play whole chapters on Bible Gateway: read by Max McLean, or dramatized. */
+const chapters = (refs, voice = 'href') => { const seen = new Map(refs.flatMap(audio).map(a => [a.name, a])); return `<div class="plays">${[...seen.values()].map(a => out(a[voice], I.ear + `<span>Listen to ${esc(a.name)}</span>`, 'btn')).join('')}</div>`; };
 
 /** Everything there is to hear for one day. arg: the date */
 function listenPage(date) {
   const d = byDate.get(date);
   if (!d) return noDay(today());
-  const all = [...d.ot, ...d.nt, ...d.psalm, ...d.proverbs], own = canPlay(all);
-  const row = (label, refs) => `<li><span class="lab">${label}</span>${own ? refs.map(r => listen([r])).join('') : `<h2>${esc(dash(refs.join('; ')))}</h2>${chapters(refs)}`}</li>`;
-  const row2 = refs => refs.map(r => `<li><h3>${esc(dash(r))}</h3>${chapters([r])}</li>`).join('');
-  if (own) return band('Listen', longDate(date) + '. King James Version.', `<div class="steps"><a href="#day-${date}">Back to ${longDate(date)}</a></div>`) + `<div class="body">
-    <button class="btn main" data-play="${esc(all.join('|'))}">${I.ear}Listen to all of them</button>
-    <ul class="hear">${row('Old Testament', d.ot)}${row('New Testament', d.nt)}${row('Psalm', d.psalm)}${row('Proverbs', d.proverbs)}</ul>
-    <p class="key">Only the verses of the reading are played. Read by Dan Wagner for Audio Scriptures International. Listening needs internet.</p>
-    <details><summary>Dramatized, whole chapters</summary><p class="key">These open on Bible Gateway and start at verse 1.</p><ul class="hear">${row2(all)}</ul></details></div>`;
-  return band('Listen', longDate(date) + '. King James Version, dramatized.', `<div class="steps"><a href="#day-${date}">Back to ${longDate(date)}</a></div>`) + `<div class="body">
+  const all = [...d.ot, ...d.nt, ...d.psalm, ...d.proverbs];
+  const row = (label, refs) => `<li><span class="lab">${label}</span><h2>${esc(dash(refs.join('; ')))}</h2>${chapters(refs)}</li>`;
+  return band('Listen', longDate(date) + '. King James Version, read by Max McLean.', `<div class="steps"><a href="#day-${date}">Back to ${longDate(date)}</a></div>`) + `<div class="body">
     <p>Each button opens Bible Gateway, which plays the whole chapter. Listening needs internet.</p>
-    <ul class="hear">${row('Old Testament', d.ot)}${row('New Testament', d.nt)}${row('Psalm', d.psalm)}${row('Proverbs', d.proverbs)}</ul></div>`;
+    <ul class="hear">${row('Old Testament', d.ot)}${row('New Testament', d.nt)}${row('Psalm', d.psalm)}${row('Proverbs', d.proverbs)}</ul>
+    ${canPlay(all) ? `<details><summary>Listen inside the app</summary><p class="key">Another reader, Dan Wagner, for Audio Scriptures International. Only the verses of the reading are played, one reading after another.</p><div class="plays"><button class="btn" data-play="${esc(all.join('|'))}">${I.ear}Listen to all of them</button>${all.map(r => inApp([r])).join('')}</div></details>` : ''}
+    <details><summary>Dramatized, with many voices</summary><p class="key">These open on Bible Gateway and play the whole chapter.</p><ul class="hear">${all.map(r => `<li><h3>${esc(dash(r))}</h3>${chapters([r], 'drama')}</li>`).join('')}</ul></details></div>`;
 }
 
 /** After a reading: the rest of a chapter it only partly covers, or, if it covers whole chapters, the chapter that follows. */
@@ -144,6 +140,7 @@ function readPage(arg) {
     <p class="key">Tap a verse to highlight it, write a note, copy it or share it.</p>
     ${one && loaded(books) ? onward(one) : ''}
     ${next ? '' : `<button class="btn main" data-tick="${date}" aria-pressed="${done}">${done ? I.tick + 'Read' : 'Mark this day as read'}</button>`}
+    ${stayHere(refs)}
     ${shareDay(d)}</div>
   ${one ? `<nav class="nextbar" aria-label="Readings">${i ? link(i - 1, esc(brief(all[i - 1])), 'was', 'back') : '<span></span>'}${next ? link(i + 1, 'Next: ' + esc(brief(next)), 'then', 'go') : `<a class="then" href="#day-${date}"><span>Back to the day</span>${I.go}</a>`}</nav>` : ''}`;
 }
@@ -151,7 +148,7 @@ function readPage(arg) {
 /** The bar above Scripture: the way back, the version, how the text looks, and listening. */
 function readBar(back, name, refs, others) {
   const first = refs.flatMap(audio)[0];
-  return `<header class="rt"><a class="bk" href="#${back}">${I.back}<span>${esc(name)}</span></a>${versionButton(refs.join('; '))}<details class="aa"><summary aria-label="Text size, font and colours">Aa</summary><div class="pop">${typeControls()}</div></details>${canPlay(refs) ? `<button class="hp" data-play="${esc(refs.join('|'))}" aria-label="Listen">${I.phones}</button>` : others ? `<a class="hp" href="#${others}" aria-label="Listen">${I.phones}</a>` : first ? out(first.href, I.phones, 'hp" aria-label="Listen on Bible Gateway') : ''}</header>`;
+  return `<header class="rt"><a class="bk" href="#${back}">${I.back}<span>${esc(name)}</span></a>${versionButton(refs.join('; '))}<details class="aa"><summary aria-label="Text size, font and colours">Aa</summary><div class="pop">${typeControls()}</div></details>${others ? `<a class="hp" href="#${others}" aria-label="Listen">${I.phones}</a>` : first ? out(first.href, I.phones, 'hp" aria-label="Listen on Bible Gateway') : ''}</header>`;
 }
 
 /** One whole chapter in the KJV. arg: book-chapter, or book-chapter-verse to open at a verse. */
@@ -163,7 +160,7 @@ function chapterPage(arg) {
   if (!ref) return morePage();
   const came = cameFrom?.books.includes(b);
   return readBar(came ? cameFrom.hash : 'marks', came ? cameFrom.name : 'My notes', [ref], '') + `<div class="body reader"><div><p class="soft">King James Version</p><h1>${esc(ref)}</h1></div>
-    <article class="kjv" data-refs="${esc(ref)}">${passage(ref)}</article><p class="key">Tap a verse to highlight it, write a note, copy it or share it.</p></div>
+    <article class="kjv" data-refs="${esc(ref)}">${passage(ref)}</article><p class="key">Tap a verse to highlight it, write a note, copy it or share it.</p>${stayHere([ref])}</div>
     <nav class="nextbar" aria-label="Chapters">${c > 1 ? `<a class="was" href="#kjv-${b}-${c - 1}">${I.back}<span>Chapter ${c - 1}</span></a>` : '<span></span>'}${chapterRef(b, c + 1) ? `<a class="then" href="#kjv-${b}-${c + 1}"><span>Chapter ${c + 1}</span>${I.go}</a>` : ''}</nav>`;
 }
 

@@ -22,10 +22,10 @@ export function find(ref) {
   return { book, c1, v1, c2: c1, v2: a || v1 };                      // Luke 2:8-20
 }
 
-/** The chapters a reading touches, each with the page where Bible Gateway plays it (dramatized KJV, whole chapters). */
+/** The chapters a reading touches, each with the page where Bible Gateway plays it, whole chapters: read by Max McLean, and dramatized. */
 export function audio(ref) {
   const { book, c1, c2 } = find(ref), list = [];
-  for (let c = c1; c <= (c2 || c1); c++) list.push({ name: `${NAMES[book]} ${c}`, href: `https://www.biblegateway.com/audio/dramatized/kjv/${CODES[book]}.${c}` });
+  for (let c = c1; c <= (c2 || c1); c++) list.push({ name: `${NAMES[book]} ${c}`, href: `https://www.biblegateway.com/audio/mclean/kjv/${CODES[book]}.${c}`, drama: `https://www.biblegateway.com/audio/dramatized/kjv/${CODES[book]}.${c}` });
   return list;
 }
 
