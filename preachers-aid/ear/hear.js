@@ -63,7 +63,7 @@ async function runDec() { decOut = (await dec.run({ [dec.inputNames[0]]: new ort
 async function reset() {
   pcm = new Float32Array(0); pcmAt = 0; frameNo = 0; frames = []; hyp = [0, 0]; said = ''; states = {};
   for (const [n, s, t] of M.states) { const len = s.reduce((a, b) => a * b, 1); states[n] = new ort.Tensor(t, t === 'int64' ? new BigInt64Array(len) : new Float32Array(len), s); }
-  await runDec();
+  await runDec(); addSound(new Float32Array(RATE)); // a second of silence first, or the first words are missed
 }
 async function step() {
   const x = new Float32Array(M.T * MEL); for (let i = 0; i < M.T; i++) x.set(frames[i], i * MEL); frames.splice(0, M.step);
