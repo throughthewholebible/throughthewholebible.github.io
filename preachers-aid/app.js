@@ -1,3 +1,4 @@
+import './files.js';
 import sample from './sample.js';
 import { words } from './words.js';
 import { Follow } from './follow.js';
@@ -161,7 +162,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && (e
 const lost = w => { if (w === 'mute') { say('Another app or a call has taken the microphone.'); $('#dot').className = ''; toast('Another app or a call has taken the microphone. Close it, and listening will go on.', 9000); } else if (w === 'unmute') { say('Listening again'); $('#dot').className = 'on'; } else { if (ear.on) stopEar(); if (rec) stopRec(); toast('The microphone stopped. Press Listen or Record again.', 9000); } };
 const micErr = e => e.name === 'NotAllowedError' ? 'The app may not use the microphone yet. Tap the sign beside the address, then Permissions, and allow the microphone.' : e.name === 'NotFoundError' ? 'No microphone was found on this device.' : 'The microphone did not open: ' + e.message;
 async function startEar() {
-  if (!await have()) return askEar();
+  if (!await have()) { if (!navigator.onLine) return toast('The listening part is not on this phone yet. Connect to the internet once and press Listen to download it.', 9000); return askEar(); }
   const b = $('#listen'); b.disabled = true; say('Getting ready to listen…');
   try {
     if (!ear.w) ear.w = new Worker('ear/hear.js');
@@ -180,7 +181,7 @@ function askEar() {
   show('Get the listening part', `<p style="margin:0">To hear you without internet, the app must first download its listening part. This happens once and uses about 45 to 60 MB of data.</p><p class="note">Your voice stays on this phone. Nothing you say is sent anywhere.</p><progress id="pb" max="1" value="0" hidden></progress><p class="note" id="pt"></p>`, '<button class="btn" data-shut>Not now</button><button class="btn main" id="get">Download</button>');
   $('#get').onclick = async e => {
     e.target.disabled = true; $('#pb').hidden = false; $('#pt').textContent = 'Keep the app open.';
-    try { await fetchEar(n => { if ($('#pb')) { $('#pb').value = Math.min(.99, n / TOTAL); $('#pt').textContent = Math.round(n / 1e6) + ' MB. Keep the app open.'; } }); toast('Ready. Press Listen.'); shut(); }
+    try { await fetchEar(n => { if ($('#pb')) { $('#pb').value = Math.min(.99, n / TOTAL); $('#pt').textContent = Math.round(n / 1e6) + ' MB. Keep the app open.'; } }); toast('Ready. Press Listen.'); shut(); tellOffline(); }
     catch { if ($('#pt')) { $('#pt').textContent = 'The download stopped. Check your internet and press Download again; finished files are kept.'; e.target.disabled = false; } }
   };
 }
@@ -219,12 +220,23 @@ async function recordings() {
   };
 }
 
+// ---- Without internet ----
+/** Looks whether every file is saved on this phone, and fetches what is missing. */
+async function offline(fix) {
+  try {
+    const { V, FILES } = self.AID, c = await caches.open(V); let gone = []; for (const f of FILES) if (!await c.match(f)) gone.push(f);
+    if (gone.length && fix && navigator.onLine) { for (const f of gone) { const r = await fetch(f, { cache: 'reload' }); if (r.ok) await c.put(f, r); } return offline(); }
+    const app = !gone.length && !!(await navigator.serviceWorker?.getRegistration('./'))?.active, listen = await have(); return { app, listen, all: app && listen };
+  } catch { return { app: false, listen: false, all: false }; }
+}
+async function tellOffline() { const o = await offline(true); if (o.all) navigator.storage?.persist?.(); if (o.all && keep.get('ready') !== self.AID.V) { keep.set('ready', self.AID.V); toast('Everything is saved on this phone. You can now use it without internet.', 7000); } }
+
 // ---- More ----
 const save = () => keep.set('sermons', sermons) && keep.set('now', id);
 function drawMore(st) {
-  st.innerHTML = `<h1>More</h1><div class="col1"><button class="btn main" id="m-edit">Write or change this sermon</button><button class="btn" id="m-all">My sermons</button><button class="btn" id="m-rec">Recordings</button><button class="btn" id="m-dark">${document.documentElement.dataset.dark === undefined ? 'Dark screen' : 'Light screen'}</button><div class="row"><div><b>Size of the letters</b></div><button class="x" id="m-less">Smaller</button><button class="x" id="m-big">Bigger</button></div><p class="note">Your sermons and recordings stay on this phone only. If you clear Chrome's data, they are lost, so download recordings that you want to keep.</p><p class="note">The scriptures shown are suggestions. Check them before you read them out.</p><button class="btn" id="m-log">Copy my last test</button><p class="note">This copies the words the app heard and the scriptures it showed. Paste them to whoever is helping you with the app.</p><p class="note">Version 4. Bible and scripture finder: ${{ ok: '<span class="ok">working</span>', wait: 'opening…', bad: '<span class="bad">not working</span>' }[fState]}. Listening part: <span id="m-ear">…</span>.</p>${fState === 'bad' ? '<button class="btn" id="m-fix">Open the finder again</button>' : ''}</div>`;
-  $('#m-log').onclick = async () => { flushLog(); const t = `Preacher's Aid, version 4\n${navigator.userAgent}\nmemory ${navigator.deviceMemory || '?'} GB, cores ${navigator.hardwareConcurrency}, finder ${fState}\n` + log.join('\n'); try { await navigator.clipboard.writeText(t); toast('Copied. Now paste it in the chat.'); } catch { show('My last test', `<textarea style="min-height:60vh">${esc(t)}</textarea>`); } };
-  have().then(y => { const e = $('#m-ear'); if (e) e.textContent = y ? 'on this phone' : 'not downloaded yet'; }); if ($('#m-fix')) $('#m-fix').onclick = () => { tries = 0; startFinder(); draw(); };
+  st.innerHTML = `<h1>More</h1><div class="col1"><button class="btn main" id="m-edit">Write or change this sermon</button><button class="btn" id="m-all">My sermons</button><button class="btn" id="m-rec">Recordings</button><button class="btn" id="m-dark">${document.documentElement.dataset.dark === undefined ? 'Dark screen' : 'Light screen'}</button><div class="row"><div><b>Size of the letters</b></div><button class="x" id="m-less">Smaller</button><button class="x" id="m-big">Bigger</button></div><p class="note">Your sermons and recordings stay on this phone only. If you clear Chrome's data, they are lost, so download recordings that you want to keep.</p><p class="note">The scriptures shown are suggestions. Check them before you read them out.</p><button class="btn" id="m-log">Copy my last test</button><p class="note">This copies the words the app heard and the scriptures it showed. Paste them to whoever is helping you with the app.</p><p class="note">Version 5. Bible and scripture finder: ${{ ok: '<span class="ok">working</span>', wait: 'opening…', bad: '<span class="bad">not working</span>' }[fState]}. </p><p id="m-off" style="margin:0">Without internet: checking…</p>${fState === 'bad' ? '<button class="btn" id="m-fix">Open the finder again</button>' : ''}</div>`;
+  $('#m-log').onclick = async () => { flushLog(); const t = `Preacher's Aid, version 5\n${navigator.userAgent}\nmemory ${navigator.deviceMemory || '?'} GB, cores ${navigator.hardwareConcurrency}, finder ${fState}\n` + log.join('\n'); try { await navigator.clipboard.writeText(t); toast('Copied. Now paste it in the chat.'); } catch { show('My last test', `<textarea style="min-height:60vh">${esc(t)}</textarea>`); } };
+  offline(true).then(o => { const e = $('#m-off'); if (e) e.innerHTML = 'Without internet: ' + (o.all ? '<span class="ok">ready</span>' : `<span class="bad">not ready.</span> ${o.app ? 'Press Listen and download the listening part.' : 'Keep the app open with internet for a minute, then look here again.'}`); }); if ($('#m-fix')) $('#m-fix').onclick = () => { tries = 0; startFinder(); draw(); };
   $('#m-edit').onclick = () => edit(S()); $('#m-all').onclick = all; $('#m-rec').onclick = recordings;
   $('#m-dark').onclick = e => { const d = document.documentElement; if (d.dataset.dark === undefined) d.dataset.dark = ''; else delete d.dataset.dark; keep.set('dark', d.dataset.dark !== undefined); e.target.textContent = d.dataset.dark === undefined ? 'Dark screen' : 'Light screen'; };
   const size = n => { const v = Math.max(16, Math.min(38, keep.get('size', 21) + n)); keep.set('size', v); document.documentElement.style.setProperty('--size', v + 'px'); toast('Letters: ' + v, 1200); }; $('#m-less').onclick = () => size(-2); $('#m-big').onclick = () => size(2);
@@ -243,4 +255,4 @@ function edit(s, fresh) {
 }
 
 document.documentElement.style.setProperty('--size', keep.get('size', 21) + 'px'); if (keep.get('dark')) document.documentElement.dataset.dark = '';
-draw(); drawCards(); say('Not listening'); if (navigator.serviceWorker) { const old = navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').catch(() => {}); navigator.serviceWorker.addEventListener('controllerchange', () => { if (!old) return; if (ear.on || rec || sheet.open) toast('The app has a new version. Close it and open it again.', 12000); else location.reload(); }); }
+draw(); drawCards(); say('Not listening'); if (navigator.serviceWorker) { const old = navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').catch(() => {}); navigator.serviceWorker.ready.then(() => setTimeout(tellOffline, 1500)); navigator.serviceWorker.addEventListener('controllerchange', () => { if (!old) return; if (ear.on || rec || sheet.open) toast('The app has a new version. Close it and open it again.', 12000); else location.reload(); }); }

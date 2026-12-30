@@ -1,0 +1,2 @@
+// The name of this version and every file the app needs without internet. Used by sw.js, app.js and update.html. Change V at every change to the app.
+self.AID = { V: 'aid-app-6', EAR: 'aid-ear-1', FILES: ['./', 'app.css', 'files.js', 'update.html', 'app.js', 'words.js', 'find.js', 'follow.js', 'mic.js', 'rec.js', 'sample.js', 'kjv.json', 'stories.json', 'quotes.json', 'verses.json', 'manifest.json', 'icon.svg', 'icon-192.png', 'ear/lame.min.js', 'ear/hear.js', '../fonts/lora-latin-wght-normal.woff2', '../fonts/inter-latin-wght-normal.woff2'] };
