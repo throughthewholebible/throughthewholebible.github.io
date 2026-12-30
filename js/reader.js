@@ -1,7 +1,7 @@
-// Reading the KJV: text size and font, choosing verses, highlights, notes, copying and sharing.
+// Reading the Bible in the app: text size and font, choosing verses, highlights, notes, copying and sharing.
 import { esc, dash, gateway } from './text.js';
 import { getPref, setPref, marks, setMark } from './store.js';
-import { bookName, verseText } from './bible.js';
+import { bookName, verseText, INSIDE, using, loadBooks } from './bible.js';
 import { canHear, hear } from './player.js';
 
 const COLOURS = [['yellow', 'Yellow'], ['green', 'Green'], ['blue', 'Blue'], ['pink', 'Pink']];
@@ -71,7 +71,7 @@ export function label(keys) {
 const plain = s => s.replace(/_/g, '');
 function wording(keys) {
   const many = keys.length > 1;
-  return `“${keys.map(k => (many ? parts(k)[2] + ' ' : '') + plain(verseText(k))).join(' ')}”\n${label(keys)} (KJV)`;
+  return `“${keys.map(k => (many ? parts(k)[2] + ' ' : '') + plain(verseText(k))).join(' ')}”\n${label(keys)} (${using()})`;
 }
 
 /** Shows the highlights and notes on the page that is open. */
@@ -143,12 +143,15 @@ function writeNote(keys) {
 
 /* ---------- The same verse in other versions ---------- */
 
-/** The chosen verses in the KJV, with a button for each other version. Those open on Bible Gateway, at these verses only. */
-function otherVersions(keys) {
+/** The chosen verses in the versions inside the app, one under another, with a button for each other version. Those open on Bible Gateway, at these verses only. */
+async function otherVersions(keys) {
   const ref = label(keys), one = keys.length === 1 && 'https://www.biblegateway.com/verse/en/' + encodeURIComponent(ref);
   const out = (href, text, cls) => `<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener">${text}</a>`;
-  box.innerHTML = `<form method="dialog"><h2>${esc(dash(ref))}</h2><p class="same"><b>KJV</b> ${esc(keys.map(k => plain(verseText(k))).join(' '))}</p>
-    <p class="key">See the same ${keys.length > 1 ? 'verses' : 'verse'} in</p><div class="others">${Object.entries(versions).filter(([v]) => v !== 'KJV').map(([v, n]) => out(gateway(ref, v), n, 'btn')).join('')}</div>
+  const books = keys.map(k => parts(k)[0] - 1), first = using(), order3 = [first, ...Object.keys(INSIDE).filter(v => v !== first)];
+  const have = await Promise.all(order3.map(v => loadBooks(books, v).then(() => true, () => false)));
+  const said = v => esc(keys.map(k => plain(verseText(k, v))).join(' ').trim()) || '<em>This version leaves it out of its text.</em>';
+  box.innerHTML = `<form method="dialog"><h2>${esc(dash(ref))}</h2>${order3.map((v, i) => have[i] ? `<p class="same"><b>${v}</b> ${said(v)}</p>` : '').join('')}
+    <p class="key">See the same ${keys.length > 1 ? 'verses' : 'verse'} in</p><div class="others">${Object.entries(versions).filter(([v]) => !INSIDE[v]).map(([v, n]) => out(gateway(ref, v), n, 'btn')).join('')}</div>
     ${one ? out(one, 'All versions on one page', 'btn main') : ''}<p class="vnote">These open on Bible Gateway and need internet. Come back here to choose another version.</p><button class="btn" value="">Close</button></form>`;
   box.onclose = null; box.showModal(); box.scrollTop = 0;
 }
