@@ -1,5 +1,5 @@
 // Keeps the whole app on the phone. tools/build.py fills in the two lines below; do not edit them by hand.
-const VERSION = '3c75240e13';
+const VERSION = '2083fc2622';
 // Each Bible has a store of its own, so that an update to the app does not download it again.
 // If the text in bible/ ever changes, change this name here and in js/bible.js.
 const BIBLES = { kjv: 'ttwb-bible-kjv2', bsb: 'ttwb-bible-bsb1', web: 'ttwb-bible-web1' };
@@ -17,7 +17,7 @@ self.addEventListener('activate', e => e.waitUntil(
 
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.includes('/sound/')) return; // the recordings go straight to the player
   e.respondWith(caches.open('ttwb-' + VERSION).then(async cache => {
     const hit = await cache.match(e.request, { ignoreSearch: true });
     if (hit) return hit;

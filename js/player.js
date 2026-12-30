@@ -76,12 +76,39 @@ function go(i, p = 0, ahead = 0, quiet = false) {
   at = i; part = p; finished = false;
   const s = queue[at].parts[part];
   wanted = s.from + ahead;
-  if (sound.src !== new URL(s.src, location).href) sound.src = s.src; else sound.currentTime = wanted;
+  if (loaded !== s.src) { const old = sound.src; loaded = s.src; sound.src = ready.get(s.src) || s.src; if (old.startsWith('blob:')) { URL.revokeObjectURL(old); for (const [k, v] of ready) if (v === old) ready.delete(k); } } else sound.currentTime = wanted;
   bar.querySelector('.wait').textContent = '';
   if (quiet) sound.pause(); else sound.play().catch(e => { if (e.name !== 'AbortError') draw(); });
   if (!moving) place(wanted);
   draw();
   if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: dash(queue[at].now), artist: 'Through The Whole Bible', album: 'King James Version', artwork: [{ src: 'icons/ttwb-512.png', sizes: '512x512', type: 'image/png' }] });
+}
+/* ---------- While the phone is locked ----------
+   A gap between two recordings can make a phone put the page to sleep, so the next one is fetched before this one ends. */
+const ready = new Map();
+let loaded = '';
+function nextSound() {
+  const mode = atEnd(), list = queue[at].parts;
+  if (part + 1 < list.length) return list[part + 1].src;
+  if (mode === 'one') return list[0].src;
+  if (at + 1 < queue.length) return queue[at + 1].parts[0].src;
+  if (mode === 'all') return queue[0].parts[0].src;
+  const ref = mode === 'on' && following(queue[at].now);
+  return ref ? parts(ref)[0].src : '';
+}
+async function prepare() {
+  const src = nextSound();
+  if (!src || src === loaded || ready.has(src)) return;
+  ready.set(src, '');
+  try { const r = await fetch(src); if (!r.ok) throw 0; ready.set(src, URL.createObjectURL(await r.blob())); } catch { ready.delete(src); }
+}
+/** Tells the phone what is playing, so that it shows the controls on the lock screen and lets the sound go on. */
+function tell() {
+  if (!('mediaSession' in navigator)) return;
+  navigator.mediaSession.playbackState = !queue.length ? 'none' : sound.paused ? 'paused' : 'playing';
+  if (!queue.length) return;
+  const all = total(), done = queue[at].parts.slice(0, part).reduce((n, x) => n + long(x), 0) + sound.currentTime - queue[at].parts[part].from;
+  try { navigator.mediaSession.setPositionState({ duration: all, playbackRate: 1, position: Math.max(0, Math.min(all, done)) }); } catch { /* not on this phone */ }
 }
 function ended() {
   const mode = atEnd();
@@ -130,7 +157,7 @@ function toggle() {
   if (finished) { finished = false; return go(0); }
   sound.paused ? sound.play().catch(() => {}) : sound.pause();
 }
-function stop() { sound.pause(); queue = []; finished = false; bar.hidden = true; document.documentElement.classList.remove('playing'); mark(''); }
+function stop() { sound.pause(); queue = []; tell(); finished = false; bar.hidden = true; document.documentElement.classList.remove('playing'); mark(''); }
 
 let shown = '';
 /** Shows which verse is being read, on the page and in the bar. */
@@ -198,19 +225,20 @@ panel: () => { setPref('panel', getPref('panel', 'open') === 'open' ? 'closed' :
   line.addEventListener('input', () => { moving = true; showPlace(line.value / 1000 * total()); });
   line.addEventListener('change', () => { moving = false; jump(line.value / 1000 * total()); });
   sound.addEventListener('loadedmetadata', () => { sound.currentTime = wanted; });
-  sound.addEventListener('play', draw); sound.addEventListener('pause', draw);
+  for (const e of ['play', 'pause', 'seeked']) sound.addEventListener(e, () => { draw(); tell(); });
   sound.addEventListener('waiting', () => { bar.querySelector('.wait').textContent = 'Loading…'; });
-  sound.addEventListener('playing', () => { bar.querySelector('.wait').textContent = ''; });
-  sound.addEventListener('error', () => { if (queue.length) { bar.querySelector('.wait').textContent = navigator.onLine ? 'The recording could not be opened. Try again later.' : 'Listening needs internet.'; draw(); } });
+  sound.addEventListener('playing', () => { bar.querySelector('.wait').textContent = ''; tell(); });
+  sound.addEventListener('error', () => { if (queue.length) { loaded = ''; bar.querySelector('.wait').textContent = navigator.onLine ? 'The recording could not be opened. Try again later.' : 'Listening needs internet.'; draw(); } });
   sound.addEventListener('ended', () => queue.length && !finished && ended());
   sound.addEventListener('timeupdate', () => {
     if (!queue.length || finished || sound.seeking) return;
     const s = queue[at].parts[part], t = sound.currentTime;
-    if (!sound.src.endsWith(s.src.split('/').pop())) return;
+    if (loaded !== s.src) return;
     if (t >= s.to) return ended();
+    if (s.to - t < 90) prepare();
     const v = s.times.findLastIndex((x, i) => i < s.times.length - 1 && x <= t + .15) + 1;
     mark(v ? `${s.book}.${s.c}.${v}` : '');
     if (!moving) place(t);
   });
-  if ('mediaSession' in navigator) for (const [k, f] of [['play', toggle], ['pause', toggle], ['previoustrack', act.back], ['nexttrack', act.next]]) try { navigator.mediaSession.setActionHandler(k, f); } catch { /* not on this phone */ }
+  if ('mediaSession' in navigator) for (const [k, f] of [['play', () => sound.paused && toggle()], ['pause', () => sound.pause()], ['stop', stop], ['previoustrack', act.back], ['nexttrack', act.next], ['seekto', d => jump(d.seekTime)], ['seekbackward', () => jump(Math.max(0, line.value / 1000 * total() - 10))], ['seekforward', () => jump(line.value / 1000 * total() + 10)]]) try { navigator.mediaSession.setActionHandler(k, f); } catch { /* not on this phone */ }
 }
