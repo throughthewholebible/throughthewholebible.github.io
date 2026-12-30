@@ -11,28 +11,39 @@ export const recs = {
 let ctx, stream, node, users = new Set(), onSound = {}, level = () => {};
 export const setLevel = f => level = f;
 export const soundRate = () => ctx.sampleRate;
+let opening; // Listen and Record may be tapped at the same moment: only one of them opens the microphone
 export async function open(use, f, lost) {
-  if (!ctx) {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: true } });
-    ctx = new AudioContext(); await ctx.resume();
-    const code = `registerProcessor('tap',class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(4096);this.n=0}process(i){const c=i[0][0];if(c){this.b.set(c,this.n);this.n+=c.length;if(this.n>=4096){this.port.postMessage(this.b);this.b=new Float32Array(4096);this.n=0}}return true}})`;
-    const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' })); await ctx.audioWorklet.addModule(url); URL.revokeObjectURL(url);
-    node = new AudioWorkletNode(ctx, 'tap', { numberOfOutputs: 0 }); ctx.createMediaStreamSource(stream).connect(node);
-    node.port.onmessage = ({ data }) => { let p = 0; for (let i = 0; i < data.length; i += 8) p = Math.max(p, Math.abs(data[i])); level(p); for (const u of users) onSound[u](data); };
-    const track = stream.getAudioTracks()[0]; track.onended = () => lost?.('ended'); track.onmute = () => lost?.('mute'); track.onunmute = () => lost?.('unmute');
-  }
+  while (opening) await opening.catch(() => {});
+  if (!ctx) { opening = start(lost); try { await opening; } finally { opening = null; } }
   onSound[use] = f; users.add(use);
+}
+async function start(lost) {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: true } });
+    const c = new AudioContext(); await c.resume();
+    const code = `registerProcessor('tap',class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(4096);this.n=0}process(i){const c=i[0][0];if(c){this.b.set(c,this.n);this.n+=c.length;if(this.n>=4096){this.port.postMessage(this.b);this.b=new Float32Array(4096);this.n=0}}return true}})`;
+    const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' })); await c.audioWorklet.addModule(url); URL.revokeObjectURL(url);
+    node = new AudioWorkletNode(c, 'tap', { numberOfOutputs: 0 }); c.createMediaStreamSource(stream).connect(node);
+    node.port.onmessage = ({ data }) => { let p = 0; for (let i = 0; i < data.length; i += 8) p = Math.max(p, Math.abs(data[i])); level(p); for (const u of users) onSound[u](data); };
+    const track = stream.getAudioTracks()[0]; track.onended = () => lost?.('ended'); track.onmute = () => lost?.('mute'); track.onunmute = () => lost?.('unmute'); ctx = c;
 }
 export async function close(use) { users.delete(use); if (!users.size && ctx) { const c = ctx; stream.getTracks().forEach(t => { t.onended = t.onmute = null; t.stop(); }); ctx = null; await c.close(); } }
 
-let job;
 /** Starts an MP3 recording. It is saved on the phone every few seconds, so a flat battery does not lose the sermon. */
 export async function record(title, lost, failed) {
-  const id = Date.now(), w = new Worker('rec.js'); let n = 0, chain = Promise.resolve(), done;
+  const id = Date.now(), w = new Worker('rec.js'); let n = 0, chain = Promise.resolve(), done, flushed, held = false, ready = false, sound = 0;
   const meta = { id, title, secs: 0, size: 0 }, end = new Promise(r => done = r);
-  await open('rec', d => w.postMessage(d), lost);
-  await run('recs', 'readwrite', s => s.put(meta)); w.postMessage({ rate: soundRate() });
-  w.onmessage = ({ data }) => { if (data.d?.size) { meta.secs = data.secs; meta.size += data.d.size; const part = { id, n: n++, d: data.d }; chain = chain.then(() => run('parts', 'readwrite', s => s.put(part))).then(() => run('recs', 'readwrite', s => s.put(meta))).catch(failed); } if (data.end) chain.then(done); };
+  await open('rec', d => { if (!held && ready) { sound += d.length; w.postMessage(d); } }, lost);
+  const rate = soundRate(); w.postMessage({ rate }); ready = true; await run('recs', 'readwrite', s => s.put(meta));
+  w.onmessage = ({ data }) => {
+    if (data.d?.size) { meta.secs = data.secs; meta.size += data.d.size; const part = { id, n: n++, d: data.d }; chain = chain.then(() => run('parts', 'readwrite', s => s.put(part))).then(() => run('recs', 'readwrite', s => s.put(meta))).catch(failed); }
+    if (data.flush) chain.then(() => flushed?.()); if (data.end) chain.then(done);
+  };
   w.onerror = failed; navigator.storage?.persist?.();
-  job = { id, async stop() { await close('rec'); w.postMessage('end'); await end; w.terminate(); job = null; return meta; } }; return job;
+  const finish = async () => { await close('rec'); w.postMessage('end'); await end; w.terminate(); };
+  return {
+    id, get secs() { return sound / rate; }, get held() { return held; },
+    pause: () => { held = true; }, go: () => { held = false; },
+    async hear() { const p = new Promise(r => flushed = r); w.postMessage('flush'); await p; return recs.blob(id); },
+    async save() { await finish(); return meta; }, async drop() { await finish(); await recs.remove(id); },
+  };
 }

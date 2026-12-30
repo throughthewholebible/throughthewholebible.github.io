@@ -1,21 +1,33 @@
 // The finder: hears words, answers with scriptures. It runs beside the page so that the screen never waits for it.
 import { stem, STOP, words } from './words.js';
-let B, V = [], post = new Map(), idf, N, stories, quotes, sw = new Map();
+let B, vs, tok, vb, vc, vv, ids = new Map(), stop = [], rare = [], low = new Set(), post = new Map(), idf, N, stories, quotes, known, sw = new Map(), like = new Map();
 const one = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
 const ten = { twenty: 20, thirty: 30, forty: 40, fourty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
 const ready = (async () => {
-  const [k, s, q] = await Promise.all(['kjv.json', 'stories.json', 'quotes.json'].map(f => fetch(f).then(r => r.json())));
+  const [k, s, q, f] = await Promise.all(['kjv.json', 'stories.json', 'quotes.json', 'verses.json'].map(f => fetch(f).then(r => { if (!r.ok) throw new Error(f); return r.json(); })));
   B = k;
+  const T = [], start = [0], lists = new Map(), cache = new Map(); vb = []; vc = []; vv = [];
+  const st = w => { let x = cache.get(w); if (x === undefined) cache.set(w, x = stem(w)); return x; };
   k.books.forEach((b, i) => b.forEach((c, j) => c.forEach((t, v) => {
-    const id = V.length, st = words(t).map(stem); V.push({ b: i, c: j, v, st });
-    for (const w of new Set(st)) if (!STOP.has(w)) post.has(w) ? post.get(w).push(id) : post.set(w, [id]);
+    const at = vb.length; vb.push(i); vc.push(j); vv.push(v);
+    for (const w of words(t)) { const x = st(w); let n = ids.get(x); if (n === undefined) { n = ids.size; ids.set(x, n); lists.set(x, []); } T.push(n); const l = lists.get(x); if (l[l.length - 1] !== at) l.push(at); }
+    for (const w of t.match(/\b[a-z][a-z']+/g) || []) low.add(st(w)); start.push(T.length);
   })));
-  N = V.length; idf = w => Math.log(N / (1 + (post.get(w)?.length ?? N / 40)));
+  tok = Uint16Array.from(T); vs = Int32Array.from(start); vb = Uint8Array.from(vb); vc = Uint8Array.from(vc); vv = Uint8Array.from(vv);
+  N = vb.length; for (const [w, l] of lists) post.set(w, STOP.has(w) ? { length: l.length } : Int32Array.from(l));
+  idf = w => Math.log(N / (1 + (post.get(w)?.length ?? N / 40)));
+  for (const [w, n] of ids) { stop[n] = STOP.has(w); rare[n] = stop[n] ? .5 : Math.min(7, idf(w)); }
   const prep = x => x.k.split(' ').map(g => g.split('/').map(stem));
-  stories = s.map(x => ({ ...x, g: prep(x) })); quotes = q.map(x => ({ ...x, g: prep(x) }));
+  stories = s.map(x => ({ ...x, g: prep(x) })); quotes = q.map(x => ({ ...x, g: prep(x) })); known = f.map(x => ({ ...x, g: prep(x) }));
   for (const x of stories) for (const g of x.g) for (const w of new Set(g)) sw.set(w, (sw.get(w) || 0) + 1);
-  postMessage({ ready: true });
+  for (const x of [...stories, ...known]) for (const w of x.g.flat()) if (w.length > 3) { const b = bones(w), nm = !low.has(w), was = like.get(b); if (b.length < (nm ? 2 : 3)) continue; if (was === undefined || (was !== w && nm && (was === '' || low.has(was)))) like.set(b, w); else if (was !== w && nm === !low.has(was)) like.set(b, ''); }
+  postMessage({ ready: true, names: k.names, chapters: k.books.map(b => b.length) });
 })();
+ready.catch(e => postMessage({ broken: String(e) }));
+/** The sound of a word without its vowels: "Zakius" and "Zacchaeus", "Golayath" and "Goliath" come out alike. */
+const bones = w => w[0].replace(/[aeiou]/, 'a').replace(/[ckq]/, 'k').replace('z', 's') + w.slice(1).replace(/ph/g, 'f').replace(/ch|ck|c|q|x/g, 'k').replace(/z/g, 's').replace(/v/g, 'f').replace(/d/g, 't').replace(/b/g, 'p').replace(/[aeiouyhw]/g, '').replace(/(.)\1+/g, '$1');
+/** The words heard, made comparable. A word that is not in the Bible at all is read as the name or word it sounds like. */
+const ear = w => { const s = stem(w); if (s.length < 4 || post.has(s) || STOP.has(s) || sw.has(s)) return s; return like.get(bones(s)) || s; };
 
 const name = (b, c, v, v2) => `${B.names[b]} ${c + 1}${v === undefined ? '' : ':' + (v + 1) + (v2 > v ? '-' + (v2 + 1) : '')}`;
 const alias = { psalms: 'psalm', revelations: 'revelation', songs: 'song', canticles: 'song', proverb: 'proverbs', act: 'acts', roman: 'romans', corinthian: 'corinthians', galatian: 'galatians', ephesian: 'ephesians', philippian: 'philippians', colossian: 'colossians', hebrew: 'hebrews', number: 'numbers', philemon: 'philemon', habakuk: 'habakkuk', judge: 'judges', king: 'kings', samuels: 'samuel', thessalonian: 'thessalonians', isiah: 'isaiah', exedus: 'exodus', "peter's": 'peter' };
@@ -54,34 +66,44 @@ function named(w) {
 }
 
 /** How well the end of the speech follows a verse, word after word in order. */
-function follow(a, b) {
-  let best = 0, hits = 0, prev = new Float32Array(b.length + 1), ph = new Uint8Array(b.length + 1), all = new Set();
+function follow(a, id) {
+  const from = vs[id], len = vs[id + 1] - from, all = new Set(); let best = 0, hits = 0, prev = new Float32Array(len + 1), ph = new Uint8Array(len + 1);
   for (const x of a) {
-    const cur = new Float32Array(b.length + 1), ch = new Uint8Array(b.length + 1), val = STOP.has(x) ? .5 : Math.min(7, idf(x));
-    for (let j = 1; j <= b.length; j++) {
-      const eq = x === b[j - 1], m = eq ? prev[j - 1] + val : -1, u = prev[j] - .8, l = cur[j - 1] - .5;
-      if (m >= u && m >= l && m > 0) { all.add(j); cur[j] = m; ch[j] = ph[j - 1] + (STOP.has(x) ? 0 : 1); } else if (u > l && u > 0) { cur[j] = u; ch[j] = ph[j]; } else if (l > 0) { cur[j] = l; ch[j] = ch[j - 1]; }
+    const cur = new Float32Array(len + 1), ch = new Uint8Array(len + 1), val = x < 0 ? 0 : rare[x];
+    for (let j = 1; j <= len; j++) {
+      const m = x === tok[from + j - 1] ? prev[j - 1] + val : -1, u = prev[j] - .8, l = cur[j - 1] - .5;
+      if (m >= u && m >= l && m > 0) { all.add(j); cur[j] = m; ch[j] = ph[j - 1] + (stop[x] ? 0 : 1); } else if (u > l && u > 0) { cur[j] = u; ch[j] = ph[j]; } else if (l > 0) { cur[j] = l; ch[j] = ch[j - 1]; }
       if (cur[j] > best) { best = cur[j]; hits = ch[j]; }
     }
     prev = cur; ph = ch;
   }
-  return [best, hits, all.size / b.length];
+  return [best, hits, all.size / len];
 }
 function quoted(w, easy) {
-  const st = w.slice(-26).map(stem), key = [...new Set(st)].filter(x => !STOP.has(x) && post.has(x)), sc = new Map();
+  const st = w.slice(-26).map(ear), key = [...new Set(st)].filter(x => !STOP.has(x) && post.has(x)), sc = new Map(), num = st.map(x => ids.get(x) ?? -1);
   for (const x of key) { const p = post.get(x), g = idf(x); if (p.length < 4000) for (const id of p) sc.set(id, (sc.get(id) || 0) + g); }
-  return [...sc].sort((a, b) => b[1] - a[1]).slice(0, 40).map(([id]) => { const [s, h, part] = follow(st, V[id].st); return { id, s, h, part }; })
+  return [...sc].sort((a, b) => b[1] - a[1]).slice(0, 40).map(([id]) => { const [s, h, part] = follow(num, id); return { id, s, h, part }; })
     .filter(x => easy ? x.s > 5 : (x.h >= 3 && x.s >= 15) || (x.part >= .8 && x.h >= 2 && x.s >= 11)).sort((a, b) => b.s - a.s).slice(0, 3)
-    .map(({ id, s }) => ({ kind: 'verse', b: V[id].b, c: V[id].c, v: V[id].v, v2: V[id].v, s }));
+    .map(({ id, s }) => ({ kind: 'verse', b: vb[id], c: vc[id], v: vv[id], v2: vv[id], s }));
 }
 const weight = w => Math.log(1 + stories.length / (sw.get(w) || 1));
-function hits(g, set) { let s = 0, n = 0, top = 0; for (const alt of g) { const h = alt.find(x => set.has(x)); if (h) { const v = weight(h); s += v; n++; top = Math.max(top, v); } } return [s, n, top]; }
+function hits(g, set, val) { let s = 0, n = 0, top = 0; for (const alt of g) { const h = alt.find(x => set.has(x)); if (h) { const v = val(h); s += v; n++; top = Math.max(top, v); } } return [s, n, top]; }
 const parse = r => { const m = r.match(/^(.+) (\d+):(\d+)(?:-(?:(\d+):)?(\d+))?$/); return { b: B.names.indexOf(m[1]), c: m[2] - 1, v: m[3] - 1, c2: (m[4] || m[2]) - 1, v2: (m[5] || m[3]) - 1 }; };
+/** Bible stories told in his own words. */
 function told(w, easy) {
-  const now = new Set(w.slice(-14).map(stem)), set = new Set(w.map(stem));
-  return stories.map(x => { const [s, n, top] = hits(x.g, set), [, fresh] = hits(x.g, now); return { x, s, n, top, fresh }; })
-    .filter(r => easy ? r.s > 3 && r.top > 2.4 : r.fresh && r.top > 3.4 && r.n >= 3 && r.s >= 11).sort((a, b) => b.s - a.s)
-    .filter((r, i, a) => r.s > a[0].s * .62).slice(0, 3).map(r => ({ kind: 'story', title: r.x.t, ref: r.x.r, ...parse(r.x.r), s: r.s }));
+  const st = w.map(ear), now = new Set(st.slice(-14)), set = new Set(st.slice(-60)), near = new Set(st.slice(-28));
+  const name = x => x.g.some(g => g.some(y => near.has(y) && ids.has(y) && !low.has(y) && weight(y) > 2.6)); // he has said the name of someone in the story
+  return stories.map(x => { const [s, n, top] = hits(x.g, set, weight), [s2, n2] = hits(x.g, near, weight), [, fresh] = hits(x.g, now, weight); return { x, s, n, top, sure: top > 3.4 && n >= 3 && s >= 10, half: n2 >= 2 && s2 >= 7 && name(x) || n2 >= 3 && s2 >= 10, fresh }; })
+    .filter(r => easy ? r.s > 3 && r.top > 2.4 : r.fresh && (r.sure || r.half)).sort((a, b) => b.s - a.s)
+    .filter((r, i, a) => r.s > a[0].s * .62).slice(0, 3).map(r => ({ kind: 'story', title: r.x.t, ref: r.x.r, ...parse(r.x.r), s: r.s, maybe: !r.sure }));
+}
+/** Well-known verses said in everyday English: "seek first the kingdom, and these things will be added". */
+const plain = w => STOP.has(w) ? .8 : Math.min(6, idf(w));
+function famous(w, easy) {
+  const st = w.slice(-24).map(ear), set = new Set(st), now = new Set(st.slice(-7));
+  return known.map(x => { const [s, n] = hits(x.g, set, plain), [, fresh] = hits(x.g, now, plain), part = n / x.g.length; return { x, s, n, part, fresh, sure: (part === 1 && s >= 8.5) || (part >= .75 && n >= 3 && s >= 12.5) }; })
+    .filter(r => easy ? r.part >= .5 && r.s > 5 : r.fresh && (r.sure || (r.part === 1 && r.n > 2 && r.s >= 6.5) || (r.part === 1 && r.n > 4 && r.s >= 5.6) || (r.part >= .5 && r.s >= 11) || (r.part >= .66 && r.n >= 3 && r.s >= 9))).sort((a, b) => b.s * b.part - a.s * a.part).slice(0, 2)
+    .map(r => ({ kind: 'story', title: r.x.t, ref: r.x.r, ...parse(r.x.r), s: r.s * r.part + 2, maybe: !r.sure }));
 }
 function saying(w) {
   const set = new Set(w.slice(-34).map(stem));
@@ -94,18 +116,18 @@ function dress(r) {
 const uniq = l => l.filter((x, i) => l.findIndex(y => y.id === x.id) === i);
 let lastNamed = '';
 onmessage = async ({ data }) => {
-  await ready;
+  try { await ready; } catch { return; }
   if (data.hear) {
     const w = words(data.hear), n = named(w.slice(-16)).slice(-1);
     // While a reference is still being spoken ("John three ... sixteen") each longer form replaces the shorter one.
-    const list = uniq([...n, ...saying(w), ...[...quoted(w), ...told(w.slice(-60))].sort((a, b) => b.s - a.s)].map(dress));
+    const list = uniq([...n, ...saying(w), ...[...quoted(w), ...famous(w), ...told(w)].sort((a, b) => !!a.maybe - !!b.maybe || b.s - a.s)].map(dress)).filter((x, i, a) => !x.maybe || a.every(y => y.maybe)).slice(0, 4);
     if (n[0]) { const k = list[0].id; list[0].again = k === lastNamed; lastNamed = k; } else lastNamed = '';
-    postMessage({ heard: list });
+    postMessage({ heard: list, n: data.n });
   } else if (data.search !== undefined) {
-    const w = words(data.search); postMessage({ found: uniq([...named(w), ...[...told(w, true), ...quoted(w, true)].sort((a, b) => b.s / (b.kind === 'verse' ? 2 : 1) - a.s / (a.kind === 'verse' ? 2 : 1))].map(dress)).slice(0, 6), q: data.search });
+    const w = words(data.search); postMessage({ found: uniq([...named(w), ...[...told(w, true), ...famous(w, true), ...quoted(w, true)].sort((a, b) => b.s / (b.kind === 'verse' ? 2 : 1) - a.s / (a.kind === 'verse' ? 2 : 1))].map(dress)).slice(0, 6), q: data.search });
   } else if (data.open) {
     const r = data.open, list = [], end = r.c2 ?? r.c;
     for (let c = r.c; c <= end; c++) B.books[r.b][c].forEach((t, v) => { const inside = (c > r.c || v >= r.v) && (c < end || v <= r.v2); if (inside || data.chapter) list.push({ c: c + 1, v: v + 1, t, on: inside }); });
-    postMessage({ passage: list, of: r, chapter: !!data.chapter });
+    postMessage({ passage: list, of: r, tag: data.tag });
   }
 };
