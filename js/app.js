@@ -3,7 +3,7 @@ import { esc, iso, parse, dash, longDate, shortRefs, gateway, MONTHS, WEEK } fro
 import { isDone, toggle, doneIn, getPref, setPref } from './store.js';
 import { wheel } from './wheel.js';
 import { find, loadBooks, loaded, passage, keep, kept, TOTAL, bookName, chapterRef, partChapters, audio } from './bible.js';
-import { loadAudio, canPlay, play, startPlayer, remark } from './player.js';
+import { loadAudio, canPlay, play, startPlayer, remark, playing } from './player.js';
 import { copy, share, applyType, typeControls, paint, clear, start, markBooks, markList } from './reader.js';
 
 // Bible Gateway's short name for each version, and the name shown on its button.
@@ -384,6 +384,13 @@ function show(moved) {
   }
 }
 
+/** Opens the newer copy of the app, but never while someone is listening or writing a note. */
+let newer = false;
+function refresh() {
+  if (!newer || playing() || document.querySelector('dialog[open]')) return false;
+  newer = false; location.reload(); return true;
+}
+
 /** Redraw the page after a choice, keeping the reader's place and focus. */
 function redraw(selector) {
   const y = scrollY; show(false); scrollTo(0, y);
@@ -413,11 +420,11 @@ main.addEventListener('change', e => {
   const { name, value } = e.target;
   if (name === 'size') { setPref('size', value); document.documentElement.classList.toggle('large', value === 'large'); }
 });
-addEventListener('hashchange', () => show(true));
+addEventListener('hashchange', () => refresh() || show(true));
 addEventListener('storage', () => show(false));
 addEventListener('marks', () => { if (location.hash === '#marks') redraw('[data-note]'); });
 // Left open overnight: move on to the new day.
-document.addEventListener('visibilitychange', () => { if (!document.hidden && shownDay && shownDay !== today()) show(true); });
+document.addEventListener('visibilitychange', () => { if (refresh()) return; if (!document.hidden && shownDay && shownDay !== today()) show(true); });
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; if (location.hash === '#install') show(false); });
 
 document.documentElement.classList.toggle('large', getPref('size', '') === 'large');
@@ -426,6 +433,15 @@ try { await Promise.all([load(), loadAudio()]); startPlayer(); start(site.name, 
 catch (err) { console.error(err); main.innerHTML = '<p class="wait">The plan could not be opened. Check your internet connection for this first visit, then open the app again.</p>'; }
 
 // Keeps a copy of the app on the phone, so that it opens without internet.
-try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch {}
+// When a newer copy has been saved, refresh() opens it at the next tap or the next time the app is opened.
+try {
+  if ('serviceWorker' in navigator) {
+    if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { newer = true; if (document.hidden) refresh(); });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+      let last = Date.now();
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - last > 600000) { last = Date.now(); reg.update().catch(() => {}); } });
+    }).catch(() => {});
+  }
+} catch {}
 // Then saves the KJV Bible, a book at a time. If the internet stops, it goes on from there next time.
 keep(() => { const p = document.getElementById('saved'); if (p) p.textContent = savedText(); });

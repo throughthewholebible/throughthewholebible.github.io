@@ -8,6 +8,7 @@ const ICON = { play: 'M8 5v14l11-7z', pause: 'M7 5h3.500v14H7zM13.500 5H17v14h-3
 const REPEAT = { off: 'Repeat: off', one: 'Repeat: this reading', all: 'Repeat: all' };
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const sound = new Audio();
+export const playing = () => !sound.paused;
 let data = { base: '', chapters: {} }, bar, queue = [], at = 0, part = 0, wanted = 0;
 
 export async function loadAudio() { try { const r = await fetch('audio/kjv.json'); if (r.ok) data = await r.json(); } catch { /* no recordings: the Bible Gateway links still work */ } }
