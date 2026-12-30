@@ -1,11 +1,11 @@
 // Listening to the KJV inside the app: plays only the verses of a reading, goes on to the next one, and can repeat.
-// The recordings stay on their own website. audio/kjv.json holds the second at which each verse begins.
+// It can also play the full chapter, or verses that the listener chooses, and keep going into the chapters that follow.
+// audio/kjv.json holds the second at which each verse begins.
 import { esc, dash } from './text.js';
-import { find } from './bible.js';
+import { find, audio, bookName } from './bible.js';
 import { getPref, setPref } from './store.js';
 
-const ICON = { play: 'M8 5v14l11-7z', pause: 'M7 5h3.500v14H7zM13.500 5H17v14h-3.500z', back: 'M6 5v14M19 5l-9 7 9 7z', next: 'M18 5v14M5 5l9 7-9 7z', repeat: 'M4 12V9a3 3 0 0 1 3-3h12M16 3l3 3-3 3M20 12v3a3 3 0 0 1-3 3H5M8 21l-3-3 3-3', close: 'M6 6l12 12M18 6L6 18' };
-const REPEAT = { off: 'Repeat: off', one: 'Repeat: this reading', all: 'Repeat: all' };
+const ICON = { play: 'M8 5v14l11-7z', pause: 'M7 5h3.500v14H7zM13.500 5H17v14h-3.500z', back: 'M6 5v14M19 5l-9 7 9 7z', next: 'M18 5v14M5 5l9 7-9 7z', tune: 'M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500v5M8 14.500v5', close: 'M6 6l12 12M18 6L6 18' };
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const sound = new Audio();
 export const playing = () => !sound.paused;
@@ -28,29 +28,70 @@ function parts(ref) {
 }
 export const canPlay = refs => refs.every(parts);
 
-export function play(refs, start = 0, p = 0, ahead = 0) {
-  queue = refs.map(ref => ({ ref, parts: parts(ref) }));
+export function play(refs, start = 0, p = 0, ahead = 0, quiet = false) {
+  queue = refs.map(ref => ({ ref, now: ref, kind: 'passage', parts: parts(ref) }));
   bar.hidden = false; document.documentElement.classList.add('playing');
-  go(start, p, ahead);
+  go(start, p, ahead, quiet);
 }
-function go(i, p = 0, ahead = 0) {
+/** Gets a reading ready, for the listener to press Play. A phone does not let a page play sound by itself. */
+export const cue = refs => canPlay(refs) && play(refs, 0, 0, 0, true);
+
+/* ---------- What to play, and what happens at the end ---------- */
+const count = (b, c) => data.chapters[`${b}.${c}`]?.[1].length - 1 || 0;
+/** Every verse of the chapters that a reading touches, as [chapter, verse]. */
+function allVerses(ref) {
+  const { book, c1, c2 } = find(ref), list = [];
+  for (let c = c1; c <= (c2 || c1); c++) for (let v = 1; v <= count(book + 1, c); v++) list.push([c, v]);
+  return list;
+}
+const wholeOf = ref => { const { book, c1, c2 } = find(ref); return `${bookName(book + 1)} ${c1}${c2 > c1 ? '-' + c2 : ''}`; };
+/** Where a reading begins and ends, as places in allVerses. */
+function ends(ref) {
+  const { c1, v1, c2, v2 } = find(ref), list = allVerses(ref), last = c2 || c1;
+  return [list.findIndex(x => x[0] === c1 && x[1] === v1), v2 ? list.findIndex(x => x[0] === last && x[1] === v2) : list.length - 1];
+}
+const isPart = ref => { const [a, z] = ends(ref); return a > 0 || z < allVerses(ref).length - 1; };
+function between(ref, a, z) {
+  const list = allVerses(ref), [c1, v1] = list[a], [c2, v2] = list[z], b = bookName(find(ref).book + 1);
+  return c1 === c2 ? `${b} ${c1}:${v1}${v2 > v1 ? '-' + v2 : ''}` : `${b} ${c1}:${v1}-${c2}:${v2}`;
+}
+/** Changes what is played: the passage, the full chapter, or chosen verses. */
+function choose(kind, now) {
+  const x = queue[at]; Object.assign(x, { kind, now, parts: parts(now) }); finished = false;
+  const on = !sound.paused; go(at, 0, 0, !on);
+}
+/** After this reading: the rest of its chapter, or the chapter after it. */
+function following(ref) {
+  const { book, c1, c2, v2 } = find(ref), b = book + 1, last = c2 || c1, n = count(b, last);
+  if (v2 && v2 < n) return `${bookName(b)} ${last}:${v2 + 1}${n > v2 + 1 ? '-' + n : ''}`;
+  if (count(b, last + 1)) return `${bookName(b)} ${last + 1}`;
+  return data.last?.[b] === last && count(b + 1, 1) ? `${bookName(b + 1)} 1` : '';
+}
+/** off, one (repeat this), all (repeat all), on (keep going). One reading and several do not have the same choices. */
+const END = { off: 'Stop', one: 'Repeat it', all: 'Repeat all', on: 'Keep going' };
+const choices = () => queue.length > 1 ? ['off', 'one', 'all'] : ['off', 'one', 'on'];
+function atEnd() { const m = getPref('repeat', 'off'); return choices().includes(m) ? m : m === 'all' ? 'one' : 'off'; }
+
+function go(i, p = 0, ahead = 0, quiet = false) {
   at = i; part = p; finished = false;
   const s = queue[at].parts[part];
   wanted = s.from + ahead;
   if (sound.src !== new URL(s.src, location).href) sound.src = s.src; else sound.currentTime = wanted;
   bar.querySelector('.wait').textContent = '';
-  sound.play().catch(e => { if (e.name !== 'AbortError') draw(); });
+  if (quiet) sound.pause(); else sound.play().catch(e => { if (e.name !== 'AbortError') draw(); });
   if (!moving) place(wanted);
   draw();
-  if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: dash(queue[at].ref), artist: 'Through The Whole Bible', album: 'King James Version', artwork: [{ src: 'icons/ttwb-512.png', sizes: '512x512', type: 'image/png' }] });
+  if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: dash(queue[at].now), artist: 'Through The Whole Bible', album: 'King James Version', artwork: [{ src: 'icons/ttwb-512.png', sizes: '512x512', type: 'image/png' }] });
 }
 function ended() {
-  const mode = getPref('repeat', 'off');
+  const mode = atEnd();
   if (part + 1 < queue[at].parts.length) return go(at, part + 1);
   if (mode === 'one') return go(at);
   if (at + 1 < queue.length) return go(at + 1);
   if (mode === 'all') return go(0);
+  if (mode === 'on') { const ref = following(queue[at].now); if (ref) return play([ref]); }
   sound.pause(); wanted = queue[at].parts[part].from; part = 0; at = 0; finished = true; draw();
+  if (mode === 'on') bar.querySelector('.wait').textContent = 'The next chapter is not recorded yet.';
 }
 let finished = false;
 
@@ -103,26 +144,56 @@ export const remark = () => { const k = shown; shown = ''; mark(k); };
 
 function draw() {
   if (!queue.length) return;
-  const mode = getPref('repeat', 'off'), on = !sound.paused;
-  bar.querySelector('.title').textContent = dash(queue[at].ref);
+  const x = queue[at], on = !sound.paused;
+  bar.querySelector('.title').textContent = dash(x.now);
   const b = bar.querySelector('[data-p=toggle]'); b.innerHTML = svg(on ? ICON.pause : ICON.play); b.setAttribute('aria-label', on ? 'Pause' : 'Play');
-  const r = bar.querySelector('[data-p=repeat]'); r.querySelector('span').textContent = REPEAT[mode]; r.classList.toggle('set', mode !== 'off');
+  const open = getPref('panel', 'open') === 'open', o = bar.querySelector('[data-p=panel]');
+  o.setAttribute('aria-expanded', open); o.querySelector('span').textContent = open ? 'Hide choices' : 'Choices';
+  bar.querySelector('.choices').hidden = !open;
+  if (open) drawChoices(x);
   bar.querySelector('[data-p=next]').disabled = at + 1 >= queue.length;
+}
+
+let drawn = '';
+function drawChoices(x) {
+  const key = [at, queue.length, x.ref, x.now, x.kind, atEnd(), part].join('|');
+  if (key === drawn) return;
+  drawn = key;
+  const pick = (name, value, text, on) => `<button data-${name}="${esc(value)}" aria-pressed="${on}">${esc(text)}</button>`;
+  const list = allVerses(x.ref), [a, z] = ends(x.now), many = find(x.ref).c2 > find(x.ref).c1;
+  const options = now => list.map(([c, v], i) => `<option value="${i}"${i === now ? ' selected' : ''}>${many ? c + ':' : ''}${v}</option>`).join('');
+  const chapter = audio(x.now)[Math.min(part, audio(x.now).length - 1)];
+  bar.querySelector('.choices').innerHTML = `<fieldset><legend>Play</legend><div>${pick('kind', 'passage', dash(x.ref), x.kind === 'passage')}${isPart(x.ref) ? pick('kind', 'chapter', many ? 'Full chapters' : 'Full chapter', x.kind === 'chapter') : ''}${pick('kind', 'verses', 'Choose verses', x.kind === 'verses')}</div>
+    ${x.kind === 'verses' ? `<p class="range"><label>From verse <select data-end="a">${options(a)}</select></label><label>to verse <select data-end="z">${options(z)}</select></label></p>` : ''}</fieldset>
+    <fieldset><legend>At the end</legend><div>${choices().map(m => pick('after', m, m === 'one' && queue.length > 1 ? 'Repeat this one' : END[m], m === atEnd())).join('')}</div></fieldset>
+    <a class="mclean" href="${esc(chapter.href)}" target="_blank" rel="noopener">Hear all of ${esc(chapter.name)} read by Max McLean, on Bible Gateway</a>`;
 }
 
 export function startPlayer() {
   document.querySelector('.tabs').insertAdjacentHTML('beforebegin', `<section class="player" aria-label="Player" hidden>
     <div class="ptop"><div><b class="title"></b><span class="wait" role="status"></span></div><button data-p="close" aria-label="Stop and close">${svg(ICON.close)}</button></div>
     <div class="seekrow"><span class="t0"></span><input class="seek" type="range" min="0" max="1000" value="0" aria-label="Place in the reading"><span class="t1"></span></div>
-    <div class="pkeys"><button data-p="back" aria-label="Start again, or the reading before">${svg(ICON.back)}</button><button data-p="toggle" class="main"></button><button data-p="next" aria-label="Next reading">${svg(ICON.next)}</button><button data-p="repeat" class="rep">${svg(ICON.repeat)}<span></span></button></div></section>`);
+    <div class="pkeys"><button data-p="back" aria-label="Start again, or the reading before">${svg(ICON.back)}</button><button data-p="toggle" class="main"></button><button data-p="next" aria-label="Next reading">${svg(ICON.next)}</button><button data-p="panel" class="rep">${svg(ICON.tune)}<span></span></button></div><div class="choices"></div></section>`);
   bar = document.querySelector('.player');
   const act = {
     toggle, close: stop,
     back: () => { finished = false; const s = queue[at].parts[0]; part === 0 && sound.currentTime - s.from < 3 && at ? go(at - 1) : go(at); },
     next: () => { finished = false; if (at + 1 < queue.length) go(at + 1); },
-    repeat: () => { const m = Object.keys(REPEAT); setPref('repeat', m[(m.indexOf(getPref('repeat', 'off')) + 1) % m.length]); draw(); },
+panel: () => { setPref('panel', getPref('panel', 'open') === 'open' ? 'closed' : 'open'); drawn = ''; draw(); },
   };
-  bar.addEventListener('click', e => act[e.target.closest('[data-p]')?.dataset.p]?.());
+  bar.addEventListener('click', e => {
+    act[e.target.closest('[data-p]')?.dataset.p]?.();
+    const k = e.target.closest('[data-kind]')?.dataset.kind, end = e.target.closest('[data-after]')?.dataset.after, x = queue[at];
+    if (k) choose(k, k === 'passage' ? x.ref : k === 'chapter' ? wholeOf(x.ref) : x.now);
+    if (end) { setPref('repeat', end); bar.querySelector('.wait').textContent = ''; draw(); }
+    if (k || end) bar.querySelector(k ? `[data-kind="${k}"]` : `[data-after="${end}"]`)?.focus({ preventScroll: true });
+  });
+  bar.addEventListener('change', e => {
+    const end = e.target.dataset.end; if (!end) return;
+    let [a, z] = ['a', 'z'].map(n => +bar.querySelector(`[data-end=${n}]`).value);
+    if (a > z) end === 'a' ? z = a : a = z;
+    choose('verses', between(queue[at].ref, a, z)); bar.querySelector(`[data-end=${end}]`)?.focus({ preventScroll: true });
+  });
   const line = bar.querySelector('.seek');
   line.addEventListener('input', () => { moving = true; showPlace(line.value / 1000 * total()); });
   line.addEventListener('change', () => { moving = false; jump(line.value / 1000 * total()); });

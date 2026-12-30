@@ -287,3 +287,13 @@ details>p{padding:0 0 16px}
 h1,h2,h3,p,li,span{overflow-wrap:break-word}.dayhead h1{font-size:min(2.3rem,8.8vw)}.week a,.week span{font-size:min(1rem,4.7vw)}.week small{font-size:min(.72rem,3.6vw)}
 .read a{font-size:min(1.28rem,8vw)}.quick>*{font-size:min(.88rem,4.6vw)}main .key,main .bar span,main .bar{overflow-wrap:anywhere}
 .bars span{overflow-wrap:anywhere}.wheel{max-width:100%}
+/* The player's choices */
+.player{max-height:calc(100dvh - var(--tabs) - 60px);overflow:auto}
+.choices{border-top:1px solid var(--edge);margin-top:10px;padding-top:10px;display:grid;gap:10px}.choices[hidden]{display:none}
+.choices fieldset{border:0;margin:0;padding:0;min-width:0}.choices legend{font-size:.82rem;color:var(--soft);padding:0 0 5px}
+.choices fieldset>div{display:flex;flex-wrap:wrap;gap:8px}
+.player .choices button{border:1px solid var(--edge);border-radius:22px;padding:6px 15px;font-size:.92rem;font-weight:500}
+.player .choices button[aria-pressed=true]{background:var(--main);border-color:var(--main);color:var(--onmain);font-weight:600}
+.range{display:flex;flex-wrap:wrap;gap:8px 18px;margin:10px 0 0;font-size:.95rem}.range label{display:flex;align-items:center;gap:8px}
+.range select{font:inherit;font-size:1rem;min-height:44px;padding:4px 10px;border:1px solid var(--edge);border-radius:12px;background:var(--sheet);color:inherit}
+.mclean{font-size:.9rem;padding:8px 0;display:block}
