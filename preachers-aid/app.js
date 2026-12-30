@@ -60,24 +60,38 @@ function startFinder() {
   finder?.terminate(); fState = 'wait'; asked = 0; finder = new Worker('find.js', { type: 'module' });
   finder.onmessage = ({ data }) => {
     if (data.ready) { fState = 'ok'; tries = 0; names = data.names; chapters = data.chapters; if (nextAsk) hearNow(); if (view === 'kjv' || view === 'more') draw(); drawCards(); }
-    if (data.broken) broken(); if (data.heard) { asked = 0; suggest(data.heard); if (nextAsk) hearNow(); } if (data.found) foundCb?.(data); if (data.passage) openCb?.[data.tag]?.(data);
+    if (data.broken) broken(); if (data.heard) { if (!data.mind) asked = 0; if (data.mind) mindAt = Date.now(); if (data.mind || mState !== 'ok' || ['named', 'quote'].includes(data.heard[0]?.kind) || Date.now() - mindAt > 2500) suggest(data.heard); // the mind decides, unless he named the scripture or the mind is slow
+      if (nextAsk) hearNow(); } if (data.found) foundCb?.(data); if (data.passage) openCb?.[data.tag]?.(data);
   };
   finder.onerror = broken;
 }
 function broken() { fState = 'bad'; drawCards(); if (tries++ < 3) setTimeout(startFinder, 1500 * tries); else if (view === 'more') draw(); }
 /** Only the newest words are asked about, so that a slow phone never falls behind. If no answer comes, the finder is started again. */
-function hearNow() { if (fState !== 'ok') return; if (asked && Date.now() - asked < 8000) return; if (asked) return startFinder(); asked = Date.now(); const t = nextAsk; nextAsk = null; finder.postMessage({ hear: t }); }
+function hearNow() {
+  if (fState !== 'ok') return; if (asked && Date.now() - asked < 8000) return; if (asked) return startFinder(); asked = Date.now(); const t = nextAsk; nextAsk = null;
+  // The words answer at once. The mind needs a moment longer; until it answers, its last answer is not used for new words.
+  finder.postMessage({ hear: t, wait: mState === 'ok' }); if (mState === 'ok') mind.postMessage({ text: t, sizes: [10, 16, 24], tag: 'hear' });
+}
+// ---- The mind: finds scriptures by meaning ----
+let mind, mState = 'none', mindAt = 0; const MIND = 'aid-mind-1', MFILES = ['mind/model.onnx', 'mind/vocab.txt', 'mind/verses.bin', 'mind/proj.bin'];
+const haveMind = async () => { const c = await caches.open(MIND); return (await Promise.all(MFILES.map(f => c.match(f)))).every(Boolean); };
+async function startMind() {
+  if (mind || !await have() || !await haveMind()) return; mState = 'wait'; mind = new Worker('mind.js');
+  mind.onmessage = ({ data }) => { if (data.ready) mState = 'ok'; if (data.broken) { mState = 'bad'; note('mind: ' + data.broken); mind.terminate(); mind = null; } if (data.z && fState === 'ok') finder.postMessage(data.tag === 'find' ? { search: data.text, z: data.z } : { hear: data.text, z: data.z }, data.z.map(x => x.buffer)); };
+  mind.onerror = () => { mState = 'bad'; mind = null; };
+}
 openCb = {}; startFinder();
 /** One scripture at a time, chosen by the finder. A sure one comes at once; a less sure one never pushes away a sure one that he may be reading. */
 function suggest(list) {
-  const x = list[0], a = cards[0]; if (!x) return; const age = Date.now() - since; if (a && a.id === x.id) { if (!x.maybe) a.maybe = false; if (x.text !== a.text && age < 12000) { cards = [x]; drawCards(); } return; }
+  const x = list[0], a = cards[0]; if (!x) return; const age = Date.now() - since; if (a && label(a) === label(x)) { if (!x.maybe) a.maybe = false; return; }
+  if (a && a.id === x.id) { if (!x.maybe) a.maybe = false; if (x.text !== a.text && age > 1200) { cards = [x]; since = Date.now(); note('SHOWN ' + label(x)); shown[0] = { ...x, t: since }; drawCards(); } return; }
   const part = a && a.kind === 'named' && x.kind === 'named' && age < 5000 && a.b === x.b; // "Romans 8" becoming "Romans 8:28"
   if (a && !part && (x.maybe ? age < (a.maybe ? 2500 : 9000) : age < 700)) return;
-  if (part) shown.shift(); cards = [x]; since = Date.now(); shown = [{ ...x, t: since }, ...shown.filter(y => y.id !== x.id)].slice(0, 60); note(`SHOWN ${x.ref || x.by}${x.maybe ? ' (less sure)' : ''}`); $('#past').hidden = false; drawCards();
+  if (part) shown.shift(); cards = [x]; since = Date.now(); shown = [{ ...x, t: since }, ...shown.filter(y => y.id !== x.id)].slice(0, 60); note(`SHOWN ${label(x)}${x.maybe ? ' (less sure)' : ''}`); $('#past').hidden = false; drawCards();
 }
 // What was heard and shown in the last minutes, so that he can send it when something goes wrong.
 let log = []; const note = t => { log.push(new Date().toTimeString().slice(0, 8) + ' ' + t); if (log.length > 400) log.shift(); };
-const label = c => c.kind === 'quote' ? c.by : c.ref;
+const label = c => c.kind === 'quote' ? c.by : c.spot || c.ref;
 function drawCards() {
   const a = cards[0], box = $('#cards');
   if (!a) { box.innerHTML = `<p class="idle">${fState === 'bad' ? 'The Bible did not open. Trying again…' : fState === 'wait' ? 'Opening the Bible…' : ear.on ? 'Preach. The scripture will appear here.' : 'Press Listen, then preach. The scripture will appear here.'}</p>`; return; }
@@ -110,6 +124,7 @@ $('#past').onclick = () => { const l = shown.slice(0, 40); show('Shown while you
 $('#find').onclick = () => go('find'); $('#more').onclick = () => go('more');
 let query = '';
 function drawFind(st) {
+  startMind();
   st.innerHTML = `<h1>Find a scripture</h1><div class="col1"><p class="note">For when you remember the story but not where it is. Write it, or press Speak and tell it. The best scripture appears at once.</p><label>Your words<input id="q" type="search" placeholder="David poured out the water" autocomplete="off" value="${esc(query)}"></label><button class="btn main" id="speak">${ear.on ? 'Speak now: I am listening' : 'Speak'}</button><div id="res"></div></div>`;
   const q = $('#q'); q.oninput = () => { query = q.value; ask(); }; $('#speak').onclick = async () => { query = ''; q.value = ''; $('#res').innerHTML = ''; if (!ear.on) { await startEar(); if (ear.on) ear.forFind = true; } if (view === 'find' && $('#speak')) $('#speak').textContent = ear.on ? 'Speak now: I am listening' : 'Speak'; };
   foundCb = d => {
@@ -117,17 +132,21 @@ function drawFind(st) {
     const put = () => { const x = d.found[i]; r.innerHTML = `<div class="answer"><b>${esc(label(x))}</b>${x.title ? `<em>${esc(x.title)}</em>` : ''}<p>${x.kv === undefined ? '' : `<sup>${x.kv + 1}</sup>`}${esc(x.text)}</p></div><div class="foot2"><button class="btn main" id="f-read">Read it all</button>${d.found.length > 1 ? '<button class="btn" id="f-next">Not this one</button>' : ''}</div>`; $('#f-read').onclick = () => read(x); if ($('#f-next')) $('#f-next').onclick = () => { i = (i + 1) % d.found.length; put(); }; }; put();
   }; if (query) ask();
 }
-let askT; function ask() { clearTimeout(askT); askT = setTimeout(() => query.trim().length > 2 && finder.postMessage({ search: query }), 250); }
+let askT; function ask() { clearTimeout(askT); askT = setTimeout(() => { if (query.trim().length < 3) return; if (mState === 'ok') mind.postMessage({ text: query, sizes: [10, 16, 24], tag: 'find' }); else finder.postMessage({ search: query }); }, 250); }
 
 // ---- The Bible ----
+const INSIDE = [['KJV', 'King James Version'], ['BSB', 'Berean Standard Bible'], ['WEB', 'World English Bible']]; // free to copy, so they are in the app
+let inside = keep.get('inside', 'KJV'); const texts = {};
 const VERSIONS = [['KJV', 'King James Version'], ['NKJV', 'New King James Version'], ['NASB', 'New American Standard Bible'], ['NIV', 'New International Version'], ['NLT', 'New Living Translation'], ['AMP', 'Amplified Bible'], ['MSG', 'The Message'], ['GNT', 'Good News Bible']];
 const gate = (ref, v) => `https://www.biblegateway.com/passage/?search=${encodeURIComponent(ref)}&version=${v}`;
 let place = keep.get('place', { b: 42, c: 2 });
 function drawBible(st) {
   if (fState !== 'ok') { st.innerHTML = '<p class="empty">Opening the Bible…</p>'; return; }
-  const ref = `${names[place.b]} ${place.c + 1}`; st.innerHTML = `<div class="bnav"><button class="x grow" id="b-pick">${esc(ref)}</button><button class="x" id="b-vers">KJV</button><button class="x" id="b-prev" aria-label="Chapter before">‹</button><button class="x" id="b-next" aria-label="Next chapter">›</button></div><div class="verses" id="b-text"></div>`;
+  const ref = `${names[place.b]} ${place.c + 1}`; st.innerHTML = `<div class="bnav"><button class="x grow" id="b-pick">${esc(ref)}</button><button class="x" id="b-vers">${inside}</button><button class="x" id="b-prev" aria-label="Chapter before">‹</button><button class="x" id="b-next" aria-label="Next chapter">›</button></div><div class="verses" id="b-text"></div>`;
   openCb.page = d => { const t = $('#b-text'); if (!t || d.of.b !== place.b || d.of.c !== place.c) return; t.innerHTML = d.passage.map(v => `<p><sup>${v.v}</sup>${esc(v.t)}</p>`).join(''); };
-  finder.postMessage({ open: { b: place.b, c: place.c, v: 0, v2: 999 }, tag: 'page' }); st.scrollTo({ top: 0, behavior: 'instant' });
+  if (inside === 'KJV') finder.postMessage({ open: { b: place.b, c: place.c, v: 0, v2: 999 }, tag: 'page' });
+  else { const v = inside, p = place; (texts[v] ||= fetch(v.toLowerCase() + '.json').then(r => r.json())).then(d => { if (v === inside && p === place) openCb.page({ of: p, passage: d[v][p.b][p.c].map((t, i) => ({ v: i + 1, t })).filter(x => x.t) }); }).catch(() => { delete texts[v]; toast('This Bible could not open. Try again with internet.'); }); }
+  st.scrollTo({ top: 0, behavior: 'instant' });
   const to = (b, c) => { place = { b, c }; keep.set('place', place); draw(); }, { b, c } = place;
   $('#b-prev').onclick = () => c ? to(b, c - 1) : b && to(b - 1, chapters[b - 1] - 1); $('#b-next').onclick = () => c + 1 < chapters[b] ? to(b, c + 1) : b < 65 && to(b + 1, 0);
   $('#b-vers').onclick = () => versions(ref); $('#b-pick').onclick = () => {
@@ -135,19 +154,23 @@ function drawBible(st) {
     sheet.querySelector('.box').onclick = e => { const k = e.target.dataset.b; if (k === undefined) return; show(names[k], `<div class="grid">${Array.from({ length: chapters[k] }, (_, i) => `<button class="x" data-c="${i}">${i + 1}</button>`).join('')}</div>`); sheet.querySelector('.box').onclick = e => { if (e.target.dataset.c !== undefined) { to(+k, +e.target.dataset.c); shut(); } }; };
   };
 }
-function versions(ref) { show(ref, `<p class="note">The KJV is inside the app and needs no internet. The other versions belong to their publishers, so they open on Bible Gateway and need internet. Look at them before you preach: leaving this page can stop the microphone.</p>${VERSIONS.slice(1).map(([v, n]) => `<a class="btn" target="_blank" rel="noopener" href="${gate(ref, v)}">${n}</a>`).join('')}`, '<button class="btn main" data-shut>Stay in the KJV</button>'); }
+function versions(ref) {
+  show(ref, `<b>In the app, without internet</b>${INSIDE.map(([v, n]) => `<button class="btn${v === inside ? ' main' : ''}" data-in="${v}">${n}</button>`).join('')}<b>With internet, on Bible Gateway</b><p class="note">These belong to their publishers, so they cannot be put inside the app. Look at them before you preach: leaving this page can stop the microphone.</p>${VERSIONS.slice(1).map(([v, n]) => `<a class="btn" target="_blank" rel="noopener" href="${gate(ref, v)}">${n}</a>`).join('')}`, '<button class="btn main" data-shut>Close</button>');
+  sheet.querySelector('.box').onclick = e => { const v = e.target.dataset.in; if (!v) return; inside = v; keep.set('inside', v); const m = ref.match(/^(.+) (\d+)/); if (m && names.includes(m[1])) place = { b: names.indexOf(m[1]), c: m[2] - 1 }; view = 'kjv'; draw(); shut(); };
+}
 
 // ---- Listening ----
-const ear = { on: false, got: false }, EAR = 'aid-ear-1', FILES = ['ear/encoder.onnx', 'ear/decoder.onnx', 'ear/joiner.onnx', 'ear/model.json', 'ear/ort.wasm.min.js', 'ear/ort-wasm-simd-threaded.mjs', 'ear/ort-wasm-simd-threaded.wasm'], TOTAL = 60e6;
+const ear = { on: false, got: false }, EAR = 'aid-ear-1', FILES = ['ear/encoder.onnx', 'ear/decoder.onnx', 'ear/joiner.onnx', 'ear/model.json', 'ear/ort.wasm.min.js', 'ear/ort-wasm-simd-threaded.mjs', 'ear/ort-wasm-simd-threaded.wasm'];
 const say = (t, msg = true) => { const e = $('#hear-t'); e.textContent = t; e.classList.toggle('msg', msg); };
 const have = async () => { const c = await caches.open(EAR); return (await Promise.all(FILES.map(f => c.match(f)))).every(Boolean); };
-async function fetchEar(bar) {
-  const c = await caches.open(EAR); let got = 0;
-  for (const f of FILES) {
+async function fetchParts(bar, store, files, got = 0) {
+  const c = await caches.open(store);
+  for (const f of files) {
     if (await c.match(f)) continue; const r = await fetch(f, { cache: 'no-store' }); if (!r.ok) throw new Error(f); const parts = [], rd = r.body.getReader();
     for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; bar(got); }
     await c.put(f, new Response(new Blob(parts), { headers: { 'content-type': r.headers.get('content-type') || 'application/octet-stream' } }));
   }
+  return got;
 }
 let heardLog = '', logT; const flushLog = () => { if (heardLog.trim()) note('heard: ' + heardLog.trim()); heardLog = ''; };
 let past = 0, tail = '', lastHeard = '', slow = 0, worst = 0;
@@ -162,6 +185,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && (e
 const lost = w => { if (w === 'mute') { say('Another app or a call has taken the microphone.'); $('#dot').className = ''; toast('Another app or a call has taken the microphone. Close it, and listening will go on.', 9000); } else if (w === 'unmute') { say('Listening again'); $('#dot').className = 'on'; } else { if (ear.on) stopEar(); if (rec) stopRec(); toast('The microphone stopped. Press Listen or Record again.', 9000); } };
 const micErr = e => e.name === 'NotAllowedError' ? 'The app may not use the microphone yet. Tap the sign beside the address, then Permissions, and allow the microphone.' : e.name === 'NotFoundError' ? 'No microphone was found on this device.' : 'The microphone did not open: ' + e.message;
 async function startEar() {
+  if (await have() && !await haveMind() && navigator.onLine && !ear.asked) { ear.asked = true; return askEar(true); }
+  startMind();
   if (!await have()) { if (!navigator.onLine) return toast('The listening part is not on this phone yet. Connect to the internet once and press Listen to download it.', 9000); return askEar(); }
   const b = $('#listen'); b.disabled = true; say('Getting ready to listen…');
   try {
@@ -177,11 +202,13 @@ async function startEar() {
 async function stopEar() { ear.on = false; if (view === 'find') setTimeout(draw); await mic.close('ear'); ear.w?.terminate(); ear.w = null; const b = $('#listen'); b.classList.remove('on'); b.lastElementChild.textContent = 'Listen'; $('#dot').className = ''; $('#dot').style.transform = ''; say('Not listening'); if (!cards.length) drawCards(); awake(false); }
 $('#listen').onclick = () => ear.on ? stopEar() : startEar();
 mic.setLevel(p => { if (ear.on || rec) $('#dot').style.transform = `scale(${.7 + Math.min(1, p * 2.5) * .7})`; });
-function askEar() {
-  show('Get the listening part', `<p style="margin:0">To hear you without internet, the app must first download its listening part. This happens once and uses about 45 to 60 MB of data.</p><p class="note">Your voice stays on this phone. Nothing you say is sent anywhere.</p><progress id="pb" max="1" value="0" hidden></progress><p class="note" id="pt"></p>`, '<button class="btn" data-shut>Not now</button><button class="btn main" id="get">Download</button>');
+/** Downloads the listening part and the meaning part, or only the meaning part. Always asks first, because it uses data. */
+function askEar(only) {
+  show(only ? 'Understand my own words better' : 'Get the listening part', `<p style="margin:0">${only ? 'This new part helps the app find a scripture by its meaning, when you tell it in your own words. It is downloaded once and uses about 20 MB of data.' : 'To hear and understand you without internet, the app must first download two parts. This happens once and uses about 65 to 80 MB of data.'}</p><p class="note">Your voice stays on this phone. Nothing you say is sent anywhere.</p><progress id="pb" max="1" value="0" hidden></progress><p class="note" id="pt"></p>`, `<button class="btn" id="later">${only ? 'Listen without it' : 'Not now'}</button><button class="btn main" id="get">Download</button>`);
+  $('#later').onclick = () => { shut(); if (only) startEar(); };
   $('#get').onclick = async e => {
-    e.target.disabled = true; $('#pb').hidden = false; $('#pt').textContent = 'Keep the app open.';
-    try { await fetchEar(n => { if ($('#pb')) { $('#pb').value = Math.min(.99, n / TOTAL); $('#pt').textContent = Math.round(n / 1e6) + ' MB. Keep the app open.'; } }); toast('Ready. Press Listen.'); shut(); tellOffline(); }
+    e.target.disabled = true; $('#pb').hidden = false; $('#pt').textContent = 'Keep the app open.'; const total = only ? 28e6 : 87e6, bar = n => { if ($('#pb')) { $('#pb').value = Math.min(.99, n / total); $('#pt').textContent = Math.round(100 * Math.min(.99, n / total)) + '%. Keep the app open.'; } };
+    try { let n = 0; if (!only) n = await fetchParts(bar, EAR, FILES); await fetchParts(bar, MIND, MFILES, n); toast('Ready. Press Listen.'); shut(); startMind(); tellOffline(); }
     catch { if ($('#pt')) { $('#pt').textContent = 'The download stopped. Check your internet and press Download again; finished files are kept.'; e.target.disabled = false; } }
   };
 }
@@ -234,8 +261,9 @@ async function tellOffline() { const o = await offline(true); if (o.all) navigat
 // ---- More ----
 const save = () => keep.set('sermons', sermons) && keep.set('now', id);
 function drawMore(st) {
-  st.innerHTML = `<h1>More</h1><div class="col1"><button class="btn main" id="m-edit">Write or change this sermon</button><button class="btn" id="m-all">My sermons</button><button class="btn" id="m-rec">Recordings</button><button class="btn" id="m-dark">${document.documentElement.dataset.dark === undefined ? 'Dark screen' : 'Light screen'}</button><div class="row"><div><b>Size of the letters</b></div><button class="x" id="m-less">Smaller</button><button class="x" id="m-big">Bigger</button></div><p class="note">Your sermons and recordings stay on this phone only. If you clear Chrome's data, they are lost, so download recordings that you want to keep.</p><p class="note">The scriptures shown are suggestions. Check them before you read them out.</p><button class="btn" id="m-log">Copy my last test</button><p class="note">This copies the words the app heard and the scriptures it showed. Paste them to whoever is helping you with the app.</p><p class="note">Version 5. Bible and scripture finder: ${{ ok: '<span class="ok">working</span>', wait: 'opening…', bad: '<span class="bad">not working</span>' }[fState]}. </p><p id="m-off" style="margin:0">Without internet: checking…</p>${fState === 'bad' ? '<button class="btn" id="m-fix">Open the finder again</button>' : ''}</div>`;
-  $('#m-log').onclick = async () => { flushLog(); const t = `Preacher's Aid, version 5\n${navigator.userAgent}\nmemory ${navigator.deviceMemory || '?'} GB, cores ${navigator.hardwareConcurrency}, finder ${fState}\n` + log.join('\n'); try { await navigator.clipboard.writeText(t); toast('Copied. Now paste it in the chat.'); } catch { show('My last test', `<textarea style="min-height:60vh">${esc(t)}</textarea>`); } };
+  st.innerHTML = `<h1>More</h1><div class="col1"><button class="btn main" id="m-edit">Write or change this sermon</button><button class="btn" id="m-all">My sermons</button><button class="btn" id="m-rec">Recordings</button><button class="btn" id="m-dark">${document.documentElement.dataset.dark === undefined ? 'Dark screen' : 'Light screen'}</button><div class="row"><div><b>Size of the letters</b></div><button class="x" id="m-less">Smaller</button><button class="x" id="m-big">Bigger</button></div><p class="note">Your sermons and recordings stay on this phone only. If you clear Chrome's data, they are lost, so download recordings that you want to keep.</p><p class="note">The scriptures shown are suggestions. Check them before you read them out.</p><button class="btn" id="m-log">Copy my last test</button><p class="note">This copies the words the app heard and the scriptures it showed. Paste them to whoever is helping you with the app.</p><p class="note">Version 6. Bible and scripture finder: ${{ ok: '<span class="ok">working</span>', wait: 'opening…', bad: '<span class="bad">not working</span>' }[fState]}. </p><p id="m-off" style="margin:0">Without internet: checking…</p><p id="m-mind" style="margin:0"></p>${fState === 'bad' ? '<button class="btn" id="m-fix">Open the finder again</button>' : ''}</div>`;
+  $('#m-log').onclick = async () => { flushLog(); const t = `Preacher's Aid, version 6\n${navigator.userAgent}\nmemory ${navigator.deviceMemory || '?'} GB, cores ${navigator.hardwareConcurrency}, finder ${fState}, mind ${mState}\n` + log.join('\n'); try { await navigator.clipboard.writeText(t); toast('Copied. Now paste it in the chat.'); } catch { show('My last test', `<textarea style="min-height:60vh">${esc(t)}</textarea>`); } };
+  haveMind().then(y => { const e = $('#m-mind'); if (!e) return; e.innerHTML = 'Finding by meaning: ' + (y ? (mState === 'bad' ? '<span class="bad">not working on this phone</span>' : '<span class="ok">on this phone</span>') : '<button class="x" id="m-get">Download (about 20 MB)</button>'); if ($('#m-get')) $('#m-get').onclick = () => askEar(true); });
   offline(true).then(o => { const e = $('#m-off'); if (e) e.innerHTML = 'Without internet: ' + (o.all ? '<span class="ok">ready</span>' : `<span class="bad">not ready.</span> ${o.app ? 'Press Listen and download the listening part.' : 'Keep the app open with internet for a minute, then look here again.'}`); }); if ($('#m-fix')) $('#m-fix').onclick = () => { tries = 0; startFinder(); draw(); };
   $('#m-edit').onclick = () => edit(S()); $('#m-all').onclick = all; $('#m-rec').onclick = recordings;
   $('#m-dark').onclick = e => { const d = document.documentElement; if (d.dataset.dark === undefined) d.dataset.dark = ''; else delete d.dataset.dark; keep.set('dark', d.dataset.dark !== undefined); e.target.textContent = d.dataset.dark === undefined ? 'Dark screen' : 'Light screen'; };
