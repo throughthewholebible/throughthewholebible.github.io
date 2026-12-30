@@ -303,7 +303,6 @@ function installPage() {
 /** Inviting a friend: the words are in content/site.json, and the blog's Share page uses the same ones. */
 const inviteText = () => site.invite.join('\n\n');
 const sharePage = () => band('Share with a friend', 'Do you know someone who would love to read through the Bible? Invite them to read with you.') + `<div class="body">
-  <p class="quote">“Thy word is a lamp unto my feet, and a light unto my path.” Psalm 119:105</p>
   <button class="btn main" data-invite="share">Share now</button>
   <div class="plays">${out('https://wa.me/?text=' + encodeURIComponent(inviteText()), 'WhatsApp', 'btn')}<button class="btn" data-invite="copy">Copy the message</button></div>
   <section class="sec"><h2>This is what they will receive</h2><div class="invite">${inviteText().split('\n\n').map(x => `<p>${esc(x).replace(/\n/g, '<br>').replace(/https:[^<\s]+/g, u => `<b>${u}</b>`)}</p>`).join('')}</div></section>
