@@ -267,7 +267,8 @@ const contactPage = () => band('Contact', 'Your questions and corrections are we
   <section class="sec"><h2>Read with us</h2><p>Join us on WhatsApp or Telegram to follow the daily readings with others.</p>${groupLinks()}</section>
   <p class="key">${esc(site.place)}</p></div>`;
 
-const aboutPage = () => band('About', esc(site.tagline)) + `<div class="body"><div class="prose">${site.about.map(p => `<p>${esc(p)}</p>`).join('')}</div><a class="btn" href="#contact">Contact us</a></div>`;
+const aboutPage = () => band('About', '') + `<div class="body"><div class="prose">${site.about.map(p => p.startsWith('# ') ? `<h2>${esc(p.slice(2))}</h2>` : `<p>${esc(p)}</p>`).join('')}</div><div class="plays"><a class="btn" href="#believe">Read what we believe</a><a class="btn" href="#contact">Contact us</a></div></div>`;
+const believePage = () => band('What we believe', '') + `<div class="body"><div class="prose">${site.believe.map(p => Array.isArray(p) ? `<p><b>${esc(p[0])}.</b> ${esc(p[1])}</p>` : `<p>${esc(p)}</p>`).join('')}</div><a class="btn" href="#about">About</a></div>`;
 
 const privacyPage = () => band('Privacy') + `<div class="body"><div class="prose">
   <p>This app does not ask for your name, and it does not collect or send any information about you. It has no accounts, no advertisements and no tracking.</p>
@@ -356,8 +357,8 @@ const footer = () => `<footer class="foot"><p><a href="#copyright">Copyright and
 
 /* ---------- Moving between pages ---------- */
 
-const PAGES = { read: readPage, listen: listenPage, kjv: chapterPage, marks: marksPage, plan: planPage, progress: progressPage, seasons: seasonsPage, questions: questionsPage, how: howPage, copyright: copyrightPage, contact: contactPage, about: aboutPage, privacy: privacyPage, install: installPage, share: sharePage, more: morePage };
-const TITLES = { read: 'King James Version', listen: 'Listen', kjv: 'King James Version', marks: 'My highlights and notes', plan: 'Plan', progress: 'My progress', seasons: 'Seasons', questions: 'Questions', how: 'How the plan works', copyright: 'Copyright and sharing', contact: 'Contact', about: 'About', privacy: 'Privacy', install: 'Get the app', share: 'Share with a friend', more: 'More' };
+const PAGES = { read: readPage, listen: listenPage, kjv: chapterPage, marks: marksPage, plan: planPage, progress: progressPage, seasons: seasonsPage, questions: questionsPage, how: howPage, copyright: copyrightPage, contact: contactPage, about: aboutPage, believe: believePage, privacy: privacyPage, install: installPage, share: sharePage, more: morePage };
+const TITLES = { read: 'King James Version', listen: 'Listen', kjv: 'King James Version', marks: 'My highlights and notes', plan: 'Plan', progress: 'My progress', seasons: 'Seasons', questions: 'Questions', how: 'How the plan works', copyright: 'Copyright and sharing', contact: 'Contact', about: 'About', believe: 'What we believe', privacy: 'Privacy', install: 'Get the app', share: 'Share with a friend', more: 'More' };
 
 function show(moved) {
   const hash = location.hash.slice(1);
