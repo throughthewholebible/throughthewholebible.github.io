@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Preacher's Aid</title>
+<meta name="description" content="Your sermon, and the scriptures you speak about, on one screen.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#121729">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<section id="top" aria-label="Scriptures"><div id="heard"><i id="dot"></i><span id="hear-t"></span><button id="past" hidden>Shown</button></div><div id="cards" aria-live="polite"></div></section>
+<nav id="tabs"><button data-v="sermon" aria-current="true">Sermon</button><button data-v="bible">Bible</button><button data-v="today">Today</button><button data-v="history">History</button></nav>
+<main id="stage" tabindex="-1"></main>
+<button id="next" hidden></button>
+<footer id="bar">
+<button id="listen"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg><span>Listen</span></button>
+<button id="rec"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4" class="fill"/></svg><span>Record</span></button>
+<button id="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><span>Find</span></button>
+<button id="more"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>More</span></button>
+</footer>
+<dialog id="sheet"></dialog>
+<div id="toast" role="status"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
