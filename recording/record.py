@@ -21,7 +21,7 @@ for key in me:
         m=sum(b.size for b in difflib.SequenceMatcher(None,want,got,False).get_matching_blocks())/max(1,len(want)); rate=len(d['text'][n-1])/(len(a)/r)
         if m<.7 or rate>20 or rate<7: bad.append([key,n,round(m,2),round(rate,1),' '.join(got)[:200]])
     T.append(round(at/r,2)); a=np.concatenate(out); sf.write('s.wav',a,r); b,c=map(int,key.split('.')); f=f'{b:02}_{c:03}.mp3'
-    subprocess.run(['ffmpeg','-y','-v','error','-i','s.wav','-af','equalizer=f=140:t=q:w=1:g=2,loudnorm=I=-16:TP=-1.5','-ar','24000','-ac','1','-b:a','40k','-map_metadata','-1','-metadata',f'title={key}','-metadata','artist=Through The Whole Bible','out/'+f],check=True)
+    subprocess.run(['ffmpeg','-y','-v','error','-i','s.wav','-af','equalizer=f=140:t=q:w=1:g=2,loudnorm=I=-16:TP=-1.5','-ar','24000','-ac','1','-b:a','32k','-map_metadata','-1','-metadata',f'title={key}','-metadata','artist=Through The Whole Bible','out/'+f],check=True)
     R[key]=[f,T]; print(key,round(len(a)/r),'s',flush=True)
 json.dump([R,bad],open(f'out/share{sys.argv[1]}.json','w'))
 print('to check',len(bad)); [print(x) for x in bad]
