@@ -2,6 +2,7 @@ import './files.js';
 import sample from './sample.js';
 import { words } from './words.js';
 import { Follow } from './follow.js';
+import { arrange, ASK } from './arrange.js';
 import * as mic from './mic.js';
 const $ = s => document.querySelector(s), esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const keep = { get(k, d) { try { return JSON.parse(localStorage.getItem('aid.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('aid.' + k, JSON.stringify(v)); return true; } catch { toast('The phone could not save this. Its storage may be full.'); return false; } } };
@@ -26,7 +27,7 @@ function draw() {
   if (view === 'sermon') {
     st.innerHTML = `<h1>${esc(s.title)}</h1>` + PARTS.filter(([k]) => s[k]?.trim()).map(([k, n]) => `<div class="part">${n}</div>${text(s[k], true)}`).join('') || '';
     st.querySelectorAll('.s').forEach(e => spans[e.dataset.i].el = e); const at = fol?.of === s.id + s.edited ? fol.at : 0; fol = new Follow(spans); fol.of = s.id + s.edited; fol.at = at;
-    if (!spans.length) st.innerHTML += '<p class="empty">This sermon is empty. Open More, then Write or change this sermon.</p>';
+    if (!spans.length) st.innerHTML += '<p class="empty">This sermon is empty. Open More, then Make a sermon.</p>';
     if (at) mark(fol.t[Math.min(at, fol.t.length) - 1][1], true);
   } else st.innerHTML = `<h1>${PAGES[view][0]}</h1>` + (s[view]?.trim() ? text(s[view]) : `<p class="empty">${PAGES[view][1]}</p>`);
   if (view !== 'sermon' || nowAt < 0) st.scrollTo({ top: view === 'sermon' ? 0 : places[view] || 0, behavior: 'instant' }); showNext();
@@ -175,7 +176,7 @@ async function fetchParts(bar, store, files, got = 0) {
 let heardLog = '', logT; const flushLog = () => { if (heardLog.trim()) note('heard: ' + heardLog.trim()); heardLog = ''; };
 let past = 0, tail = '', lastHeard = '', slow = 0, worst = 0;
 function heard(said) {
-  const fresh = said.slice(past); past = said.length;
+  const fresh = said.slice(past); past = said.length; if (dict) return dictated(fresh, said);
   if (view === 'find' && !sheet.open) { query = (query + fresh).trimStart().slice(-300); const q = $('#q'); if (q) q.value = query; ask(); }
   tail = said.slice(-420); say(tail.slice(-90), false); if (tail === lastHeard) return; lastHeard = tail; heardLog += fresh; clearTimeout(logT); logT = setTimeout(flushLog, 1500); if (heardLog.length > 120) flushLog();
   nextAsk = tail; hearNow(); if (Date.now() >= handsOff || view !== 'sermon') { const i = fol.hear(words(tail)); if (i >= 0) mark(i); }
@@ -261,18 +262,44 @@ async function tellOffline() { const o = await offline(true); if (o.all) navigat
 // ---- More ----
 const save = () => keep.set('sermons', sermons) && keep.set('now', id);
 function drawMore(st) {
-  st.innerHTML = `<h1>More</h1><div class="col1"><button class="btn main" id="m-edit">Write or change this sermon</button><button class="btn" id="m-all">My sermons</button><button class="btn" id="m-rec">Recordings</button><button class="btn" id="m-dark">${document.documentElement.dataset.dark === undefined ? 'Dark screen' : 'Light screen'}</button><div class="row"><div><b>Size of the letters</b></div><button class="x" id="m-less">Smaller</button><button class="x" id="m-big">Bigger</button></div><p class="note">Your sermons and recordings stay on this phone only. If you clear Chrome's data, they are lost, so download recordings that you want to keep.</p><p class="note">The scriptures shown are suggestions. Check them before you read them out.</p><button class="btn" id="m-log">Copy my last test</button><p class="note">This copies the words the app heard and the scriptures it showed. Paste them to whoever is helping you with the app.</p><p class="note">Version 6. Bible and scripture finder: ${{ ok: '<span class="ok">working</span>', wait: 'opening…', bad: '<span class="bad">not working</span>' }[fState]}. </p><p id="m-off" style="margin:0">Without internet: checking…</p><p id="m-mind" style="margin:0"></p>${fState === 'bad' ? '<button class="btn" id="m-fix">Open the finder again</button>' : ''}</div>`;
-  $('#m-log').onclick = async () => { flushLog(); const t = `Preacher's Aid, version 6\n${navigator.userAgent}\nmemory ${navigator.deviceMemory || '?'} GB, cores ${navigator.hardwareConcurrency}, finder ${fState}, mind ${mState}\n` + log.join('\n'); try { await navigator.clipboard.writeText(t); toast('Copied. Now paste it in the chat.'); } catch { show('My last test', `<textarea style="min-height:60vh">${esc(t)}</textarea>`); } };
+  st.innerHTML = `<h1>More</h1><div class="col1"><button class="btn main" id="m-make">Make a sermon: speak or paste</button><button class="btn" id="m-edit">Change this sermon</button><button class="btn" id="m-all">My sermons</button><button class="btn" id="m-rec">Recordings</button><button class="btn" id="m-dark">${document.documentElement.dataset.dark === undefined ? 'Dark screen' : 'Light screen'}</button><div class="row"><div><b>Size of the letters</b></div><button class="x" id="m-less">Smaller</button><button class="x" id="m-big">Bigger</button></div><p class="note">Your sermons and recordings stay on this phone only. If you clear Chrome's data, they are lost, so download recordings that you want to keep.</p><p class="note">The scriptures shown are suggestions. Check them before you read them out.</p><button class="btn" id="m-log">Copy my last test</button><p class="note">This copies the words the app heard and the scriptures it showed. Paste them to whoever is helping you with the app.</p><p class="note">Version 7. Bible and scripture finder: ${{ ok: '<span class="ok">working</span>', wait: 'opening…', bad: '<span class="bad">not working</span>' }[fState]}. </p><p id="m-off" style="margin:0">Without internet: checking…</p><p id="m-mind" style="margin:0"></p>${fState === 'bad' ? '<button class="btn" id="m-fix">Open the finder again</button>' : ''}</div>`;
+  $('#m-log').onclick = async () => { flushLog(); const t = `Preacher's Aid, version 7\n${navigator.userAgent}\nmemory ${navigator.deviceMemory || '?'} GB, cores ${navigator.hardwareConcurrency}, finder ${fState}, mind ${mState}\n` + log.join('\n'); try { await navigator.clipboard.writeText(t); toast('Copied. Now paste it in the chat.'); } catch { show('My last test', `<textarea style="min-height:60vh">${esc(t)}</textarea>`); } };
   haveMind().then(y => { const e = $('#m-mind'); if (!e) return; e.innerHTML = 'Finding by meaning: ' + (y ? (mState === 'bad' ? '<span class="bad">not working on this phone</span>' : '<span class="ok">on this phone</span>') : '<button class="x" id="m-get">Download (about 20 MB)</button>'); if ($('#m-get')) $('#m-get').onclick = () => askEar(true); });
   offline(true).then(o => { const e = $('#m-off'); if (e) e.innerHTML = 'Without internet: ' + (o.all ? '<span class="ok">ready</span>' : `<span class="bad">not ready.</span> ${o.app ? 'Press Listen and download the listening part.' : 'Keep the app open with internet for a minute, then look here again.'}`); }); if ($('#m-fix')) $('#m-fix').onclick = () => { tries = 0; startFinder(); draw(); };
-  $('#m-edit').onclick = () => edit(S()); $('#m-all').onclick = all; $('#m-rec').onclick = recordings;
+  $('#m-make').onclick = make; $('#m-edit').onclick = () => edit(S()); $('#m-all').onclick = all; $('#m-rec').onclick = recordings;
   $('#m-dark').onclick = e => { const d = document.documentElement; if (d.dataset.dark === undefined) d.dataset.dark = ''; else delete d.dataset.dark; keep.set('dark', d.dataset.dark !== undefined); e.target.textContent = d.dataset.dark === undefined ? 'Dark screen' : 'Light screen'; };
   const size = n => { const v = Math.max(16, Math.min(38, keep.get('size', 21) + n)); keep.set('size', v); document.documentElement.style.setProperty('--size', v + 'px'); toast('Letters: ' + v, 1200); }; $('#m-less').onclick = () => size(-2); $('#m-big').onclick = () => size(2);
 }
 function all() {
   show('My sermons', sermons.map(s => `<div class="row"><button data-s="${esc(s.id)}"><b>${esc(s.title)}</b>${s.id === S().id ? '<small>Open now</small>' : ''}</button>${sermons.length > 1 ? `<button class="x" data-del="${esc(s.id)}">Delete</button>` : ''}</div>`).join(''), '<button class="btn main" id="new">New sermon</button>');
-  $('#new').onclick = () => edit({ id: 's' + Date.now(), title: '' }, true);
+  $('#new').onclick = make;
   sheet.querySelector('.box').onclick = e => { const o = e.target.closest('[data-s]'), d = e.target.dataset.del; if (o) { id = o.dataset.s; save(); view = 'sermon'; draw(); shut(); } if (d) { if (e.target.textContent !== 'Tap again') { e.target.textContent = 'Tap again'; return; } sermons = sermons.filter(s => s.id !== d); if (id === d) id = sermons[0].id; save(); draw(); all(); } };
+}
+// ---- A whole sermon at once: spoken or pasted ----
+let dict = null, lastWord = 0;
+/** Words spoken into the sermon box. A pause begins a new point. */
+function dictated(fresh, said) {
+  say(said.slice(-90), false); const e = $('#raw'); if (!e || !fresh) return; const now = Date.now(), gap = lastWord && now - lastWord > 1800; lastWord = now;
+  let t = e.value; const start = !t.trim() || gap || /\n\s*$/.test(t); if (gap && t.trim()) t = t.trimEnd() + (/[.!?:]$/.test(t.trimEnd()) ? '' : '.') + '\n\n';
+  let f = fresh.replace(/\bi\b/g, 'I'); if (start && /^\s/.test(fresh)) f = f.trimStart().replace(/^./, c => c.toUpperCase()); e.value = t + f; e.scrollTop = e.scrollHeight; keep.set('draft', e.value);
+}
+function make() {
+  show('Make a sermon', `<p class="note">Speak your sermon, or paste one that Claude has arranged. Then tap <b>Fill the places</b>, and it appears on the home page.</p><div class="foot2" style="margin:0"><button class="btn" id="mk-speak">Speak</button><button class="btn" id="mk-paste">Paste</button></div><textarea id="raw" style="flex:1;min-height:34vh" placeholder="Your words will appear here">${esc(keep.get('draft', ''))}</textarea><p class="note">While speaking, pause before a new point. Say a word such as "introduction", "body" or "conclusion" alone, and what follows goes there.</p><button class="btn" id="mk-ask">Copy for Claude to arrange</button><div class="foot2" style="margin:0"><button class="btn" id="mk-hand">Write by hand</button><button class="btn" id="mk-clear">Empty the box</button></div>`, '<button class="btn main" id="mk-fill">Fill the places</button>');
+  const e = $('#raw'), b = $('#mk-speak'), store = () => keep.set('draft', e.value); e.oninput = store;
+  const stop = async () => { if (!dict) return; const mine = dict.mine; dict = null; b.textContent = 'Speak'; b.classList.remove('main'); if (mine) await stopEar(); };
+  b.onclick = async () => {
+    if (dict) return stop(); if (!await have()) return askEar(); ear.asked = true; const mine = !ear.on; b.disabled = true; b.textContent = 'Getting ready…'; if (mine) await startEar(); b.disabled = false; if (!ear.on) { b.textContent = 'Speak'; return; }
+    dict = { mine }; lastWord = 0; b.textContent = 'Stop: I am listening'; b.classList.add('main');
+  };
+  $('#mk-paste').onclick = async () => { try { const t = await navigator.clipboard.readText(); if (!t.trim()) throw 0; e.value = t; store(); toast('Pasted. Now tap Fill the places.'); } catch { e.focus(); toast('Hold your finger in the box, then choose Paste.', 6000); } };
+  $('#mk-ask').onclick = async () => { if (e.value.trim().length < 20) return toast('Speak or write your sermon first.'); await stop(); try { await navigator.clipboard.writeText(ASK + e.value.trim()); toast('Copied. Paste it in Claude, copy the answer, then come back here and tap Paste.', 9000); } catch { e.select(); toast('Hold your finger on the words and choose Copy.'); } };
+  let sure; $('#mk-clear').onclick = ev => { if (!sure) { sure = true; ev.target.textContent = 'Sure? Tap again'; return; } e.value = ''; store(); sure = false; ev.target.textContent = 'Empty the box'; };
+  $('#mk-hand').onclick = async () => { await stop(); onShut = null; edit({ id: 's' + Date.now(), title: '' }, true); };
+  $('#mk-fill').onclick = async () => {
+    await stop(); if (e.value.trim().length < 20) return toast('Speak or paste your sermon first.'); const r = arrange(e.value), n = { id: 's' + Date.now(), edited: Date.now(), theme: '', intro: '', body: '', end: '', bible: '', today: '', history: '', ...r, title: r.title || 'Sermon of ' + new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) };
+    sermons.unshift(n); id = n.id; if (!save()) { sermons.shift(); return; } keep.set('draft', ''); view = 'sermon'; draw(); onShut = null; shut(); toast('Your sermon is on the home page. Read it through before you preach.', 7000);
+  };
+  onShut = stop;
 }
 function edit(s, fresh) {
   const f = (k, n, h = '') => `<label>${n}${h && `<small>${h}</small>`}<textarea id="e-${k}">${esc(s[k] || '')}</textarea></label>`;
