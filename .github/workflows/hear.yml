@@ -1,0 +1,30 @@
+name: Find the verses in the Berean reading
+on:
+  push:
+    branches: [recording]
+    paths: ['bsbhear/**']
+permissions:
+  contents: write
+jobs:
+  hear:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy: { fail-fast: false, matrix: { n: [0,1,2,3,4,5,6,7,8,9] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: recorded-bsb, path: snd }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -q faster-whisper && python bsbhear/hear.py ${{ matrix.n }}
+      - uses: actions/upload-artifact@v4
+        with: { name: 'hear-${{ matrix.n }}', path: 'hear*.json' }
+  keep:
+    needs: hear
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: got }
+      - run: |
+          mkdir out && cp got/*/*.json out/ && cd out && git init -q -b heard-bsb && git add -A && git -c user.name="Through The Whole Bible" -c user.email="throughthewholebible@users.noreply.github.com" commit -qm "Words heard"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" heard-bsb
