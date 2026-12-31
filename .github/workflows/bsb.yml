@@ -1,0 +1,20 @@
+name: Fetch the Berean readings (Barry Hays, public domain)
+on:
+  push:
+    branches: [recording]
+    paths: ['bsb/**','.github/workflows/bsb.yml']
+permissions:
+  contents: write
+jobs:
+  bsb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -q && sudo apt-get install -yq ffmpeg
+          mkdir out
+          while read f u; do curl -sSfL --retry 4 "$u" -o in.mp3; ffmpeg -y -v error -i in.mp3 -map 0:a:0 -af loudnorm=I=-16:TP=-1.5 -ar 24000 -ac 1 -b:a 32k -map_metadata -1 -write_xing 0 -id3v2_version 0 "out/$f" </dev/null; sleep 1; done < bsb/list.txt
+          ls out | wc -l; du -sh out; cd out
+          git init -q -b recorded-bsb && git add -A && git -c user.name="Through The Whole Bible" -c user.email="throughthewholebible@users.noreply.github.com" commit -qm "Berean Standard Bible, read by Barry Hays"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" recorded-bsb
