@@ -16,7 +16,7 @@ jobs:
         with: { ref: recorded-bsb, path: snd }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: pip install -q faster-whisper requests && { python bsbhear/hear.py ${{ matrix.n }} 2>&1 | tee log; [ -f hear${{ matrix.n }}.json ] || { echo "::error::$(tail -n 2 log | tr "\n" " ")"; exit 1; }; }
+      - run: pip install -q faster-whisper requests soundfile && { python bsbhear/hear.py ${{ matrix.n }} 2>&1 | tee log; [ -f hear${{ matrix.n }}.json ] || { echo "::error::$(tail -n 2 log | tr "\n" " ")"; exit 1; }; }
       - uses: actions/upload-artifact@v4
         with: { name: 'hear-${{ matrix.n }}', path: 'hear*.json' }
   keep:
