@@ -39,7 +39,7 @@ if __name__=='__main__':
                     p=np.arange(max(.15,x-1),x+.35,.02); e=[np.sqrt(np.mean(w[int((q-.12)*8000):int((q+.12)*8000)]**2)) for q in p]; o.append(float(p[int(np.argmin(e))]))
                 t=o+[1e9]
             memo[b,c]=t; return t
-    gap=quiet(rate,1.2); os.makedirs(LIVE+'sound/day',exist_ok=True); R={}; tot=0
+    gap=quiet(rate,1.2); os.makedirs(LIVE+'sound/day',exist_ok=True); R={}; P=[]; tot=0
     for f in sorted(glob.glob('/home/claude/blog/ver/web-*.html')):
         dt=f[-15:-5]; refs=[re.sub('<[^>]+>','',x) for x in re.findall(r'<h2[^>]*id="r\d+"[^>]*>(.*?)</h2>',open(f).read())]; o=[]; r=[]
         for ref in refs:
@@ -48,7 +48,21 @@ if __name__=='__main__':
                 d=frames(src(n,c),rate); t=T(n,c); N=len(d)
                 i=int(max(0,t[v1-1]-early)/FR) if c==c1 and v1 and v1>1 else 0
                 z=min(N,int((t[v2]-early)/FR)) if c==c2 and v2 and v2<len(t)-1 else N
-                assert z>i,(dt,ref,c,i,z); o+=d[i:z]
+                assert z>i,(dt,ref,c,i,z); P.append((dt,n,c,v1 if c==c1 and v1 else 1,v2 if c==c2 and v2 else len(t)-1,len(o)*FR,i*FR,(len(o)+z-i)*FR,t)); o+=d[i:z]
             r.append([html.unescape(ref),round(a0*FR,1),round(len(o)*FR,1)]); o+=gap
         open(f'{LIVE}sound/day/{v}-{dt}.mp3','wb').write(b''.join(o)); R[dt]=r; tot+=sum(map(len,o))
     json.dump(R,open(f'/home/claude/rec/day-{v}.json','w'),ensure_ascii=False); print(v,len(R),'days',round(tot/1e6),'MB',R['2026-12-31'],[round(x[-1][2]/60) for x in R.values()])
+
+    if v!='kjv':
+        """For the app: every piece of a chapter in the day files, with the second at which each verse begins."""
+        C={}
+        for dt,b,c,a,z,o0,i0,e,t in P:
+            x=[]
+            for k in range(a,z+1):
+                y=t[k-1]; x.append(None if y is None or y>=1e8 else round(o0+max(0,y-i0),2))
+            for k in range(len(x)-1,-1,-1):
+                if x[k] is None: x[k]=x[k+1] if k+1<len(x) else round(e-.3,2)
+            x=[max(x[:i+1]) for i in range(len(x))]; assert 1 and x[-1]<e,(v,dt,b,c,x,e)
+            C.setdefault(f'{b}.{c}',[]).append([f'{v}-{dt}.mp3',round(o0,2),a,x+[round(e-.05,2)]])
+        for k in C: C[k].sort(key=lambda x:x[2])
+        json.dump({'base':'sound/day/','chapters':C},open(f'{LIVE}audio/{v}.json','w'),separators=(',',':')); print(v,'pieces',sum(map(len,C.values())),'chapters',len(C))
