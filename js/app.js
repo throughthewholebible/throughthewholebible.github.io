@@ -3,7 +3,7 @@ import { esc, iso, parse, dash, longDate, shortRefs, gateway, MONTHS, WEEK } fro
 import { isDone, toggle, doneIn, getPref, setPref } from './store.js';
 import { wheel } from './wheel.js';
 import { find, loadBooks, loaded, passage, keep, kept, TOTAL, INSIDE, use, using, bookName, chapterRef, partChapters, audio } from './bible.js';
-import { loadAudio, canPlay, play, cue, startPlayer, remark, playing } from './player.js';
+import { loadAudio, canPlay, play, cue, startPlayer, remark, playing, VOICES } from './player.js';
 import { copy, share, applyType, typeControls, paint, clear, start, markBooks, markList } from './reader.js';
 
 // Bible Gateway's short name for each version, and the name shown on its button.
@@ -68,7 +68,7 @@ function dayPage(date, isToday) {
       <ul class="read">${row('Old Testament', d.ot)}${row('New Testament', d.nt)}${row('Psalm', d.psalm)}${row('Proverbs', d.proverbs, d.theme)}</ul>
       ${inside ? `<a class="btn main" href="#read-${date}-all">Read them all in ${v}</a>` : `<a class="btn main" href="${esc(gateway(all.join('; '), v))}" target="_blank" rel="noopener" data-read="${date}-all">Read them all in ${VERSIONS[v]}</a><p class="vnote">${VERSIONS[v]} opens on Bible Gateway and needs internet. KJV, BSB and WEB are inside the app and need none.</p>`}
       <div class="quick">${canPlay(all) ? `<button data-play="${esc(all.join('|'))}">${I.phones}Listen to all</button>` : `<a href="#listen-${date}">${I.phones}Listen</a>`}<button data-tick="${date}" aria-pressed="${done}">${I.tick}${done ? 'Read' : 'Mark as read'}</button><button data-day="${date}">${I.share}Share</button></div>
-      ${canPlay(all) ? `<p class="key mid"><a href="#listen-${date}">Listen to one reading, or to Max McLean</a></p>` : ''}
+      ${canPlay(all) ? `<p class="key mid"><a href="#listen-${date}">${canPlay(all, 'BSB') ? 'Listen in KJV, BSB or WEB, or to Max McLean' : 'Listen to one reading, or to Max McLean'}</a></p>` : ''}
     </section>
     ${d.focus ? `<section class="think"><small>Think about it</small><p>${esc(d.focus)}</p></section>` : ''}
     <section class="sec join"><h2>Old Testament meets New</h2><p class="key">Where Old Testament prophecies are fulfilled in the New, and where the New Testament quotes or explains the Old.</p><ul class="meets">${d.links.map(meets).join('')}</ul>
@@ -98,7 +98,7 @@ function openVersions(refs) {
 /** A button for our own player, inside the app, which plays only the verses of the reading. */
 const inApp = refs => `<button class="btn" data-play="${esc(refs.join('|'))}">${I.phones}<span>Listen to ${esc(dash(refs.join('; ')))}</span></button>`;
 /** Under a text: the full chapters read by Max McLean. */
-const mclean = refs => `<details class="more-voices"><summary>Full chapters, read by Max McLean</summary><p class="key">These open on Bible Gateway, where you can also turn on Continuous Play.</p>${chapters(refs)}</details>${using() === 'KJV' ? '' : '<p class="key">What you hear is the King James Version.</p>'}`;
+const mclean = refs => `<details class="more-voices"><summary>Full chapters, read by Max McLean</summary><p class="key">These open on Bible Gateway, where you can also turn on Continuous Play.</p>${chapters(refs)}</details>${using() === 'KJV' ? '' : `<p class="key">${canPlay(refs, using()) ? `Max McLean reads the King James Version. The Listen button plays the ${using()}.` : 'What you hear is the King James Version.'}</p>`}`;
 /** Buttons that play whole chapters on Bible Gateway: read by Max McLean, or dramatized. */
 const chapters = (refs, voice = 'href') => { const seen = new Map(refs.flatMap(audio).map(a => [a.name, a])); return `<div class="plays">${[...seen.values()].map(a => out(a[voice], I.ear + `<span>Listen to ${esc(a.name)}</span>`, 'btn')).join('')}</div>`; };
 
@@ -109,8 +109,8 @@ function listenPage(date) {
   const all = [...d.ot, ...d.nt, ...d.psalm, ...d.proverbs];
   const own = canPlay(all), row = (label, refs) => `<li><span class="lab">${label}</span>${refs.map(r => canPlay([r]) ? inApp([r]) : `<h2>${esc(dash(r))}</h2>${chapters([r])}`).join('')}</li>`;
   const each = voice => `<ul class="hear">${all.map(r => `<li><h3>${esc(dash(r))}</h3>${chapters([r], voice)}</li>`).join('')}</ul>`;
-  return band('Listen', longDate(date) + '. King James Version.', `<div class="steps"><a href="#day-${date}">Back to ${longDate(date)}</a></div>`) + `<div class="body">
-    ${own ? `<button class="btn main" data-play="${esc(all.join('|'))}">${I.phones}Listen to all of them</button><p class="key">In the player you can choose the passage, the full chapter or the verses you want, and repeat them or keep going. Listening needs internet.</p>` : ''}
+  return band('Listen', longDate(date), `<div class="steps"><a href="#day-${date}">Back to ${longDate(date)}</a></div>`) + `<div class="body">
+    ${own ? `<h2>Listen to all of them</h2>${Object.keys(VOICES).filter(v => canPlay(all, v)).map(v => `<button class="btn main" data-play="${esc(all.join('|'))}" data-voice="${v}">${I.phones}${VOICES[v]} (${v})</button>`).join('')}<p class="key">${canPlay(all, 'BSB') ? 'Barry Hays reads the Berean Standard Bible. ' : ''}In the player you can change the version, choose the passage, the full chapter or the verses you want, and repeat them or keep going. Listening needs internet.</p>` : ''}
     <ul class="hear">${row('Old Testament', d.ot)}${row('New Testament', d.nt)}${row('Psalm', d.psalm)}${row('Proverbs', d.proverbs)}</ul>
     ${own ? `<details><summary>Full chapters, read by Max McLean</summary><p class="key">These open on Bible Gateway, where you can also turn on Continuous Play.</p>${each('href')}</details>` : ''}
     <details><summary>Dramatized, with many voices</summary><p class="key">These open on Bible Gateway and play the whole chapter.</p>${each('drama')}</details></div>`;
@@ -411,7 +411,7 @@ main.addEventListener('click', async e => {
   const link = e.target.closest('[data-read]');
   if (link && !navigator.onLine) { e.preventDefault(); location.hash = 'read-' + link.dataset.read; return; }
   const heard = e.target.closest('[data-play]');
-  if (heard) return play(heard.dataset.play.split('|'));
+  if (heard) return play(heard.dataset.play.split('|'), 0, 0, 0, false, heard.dataset.voice);
   const day = e.target.closest('[data-day]');
   if (day) return share(shareText(byDate.get(day.dataset.day)));
   const vers = e.target.closest('[data-versions]');
